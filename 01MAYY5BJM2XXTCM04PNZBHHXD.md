@@ -33,7 +33,7 @@ related: []
 commits:
   - 7bf5b46b8
 created-at: 2026-12-28T18:21:19Z
-updated-at: 2026-12-28T18:46:32Z
+updated-at: 2026-12-28T18:48:09Z
 claimed-by: CPSEGJ-1809251
 claimed-at: 2026-12-28T18:21:28Z
 updated-by: Dietmar Schinnerl
@@ -89,3 +89,4 @@ What replaced it: the peer of the connection decides, not the host name (local()
 
 Proved from a container on the docker bridge, a peer that is another machine: a read naming the allowed host answers 200, a write answers 403, and a request claiming "Host: 127.0.0.1" answers 403 as well.
 - **2026-12-28 18:46 · Dietmar Schinnerl** — worked: in-progress on minimax-m3 high (by jaira move)
+- **2026-12-28 18:48 · Dietmar Schinnerl** — An empty --bind is a plausible typo (--bind=), and today it would listen on every interface while printing an address no browser can open ("http://:7420/"). An empty bind should mean the default, 127.0.0.1. Small, but it belongs with the flag reading.
