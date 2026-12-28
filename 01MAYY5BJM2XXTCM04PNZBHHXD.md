@@ -32,7 +32,7 @@ blocked-by: []
 related: []
 commits: []
 created-at: 2026-12-28T18:21:19Z
-updated-at: 2026-12-28T18:40:07Z
+updated-at: 2026-12-28T18:46:08Z
 claimed-by: CPSEGJ-1809251
 claimed-at: 2026-12-28T18:21:28Z
 updated-by: Dietmar Schinnerl
@@ -53,7 +53,8 @@ outcome-resolves: "a client on the internal LAN can read the board, read only"
   proof: internal/cli/web.go startup output; ./jaira web --bind 0.0.0.0 --allow-host 192.168.0.196 --no-open prints 'on another machine: http://192.168.0.196:7421'
 - [x] A test shows the listener takes the address it is given, and that the allow-host path still reads and refuses the write.
   proof: core/web/web_test.go TestListenTakesTheAddressItIsGiven, TestAListenerOnEveryInterfaceAnswersFromTheNetwork, TestAllowHostReadsAndNeverWrites, TestARequestFromTheNetworkIsNotThisMachine
-- [ ] the tests that cover the change are green; a release note under core/release/notes/
+- [x] the tests that cover the change are green; a release note under core/release/notes/
+  proof: go test ./core/web ./internal/cli green (core/web 0.46s, internal/cli 260s); go test ./internal/wintrap and ./core/role -run TestEveryInstalledFileIsAShippedVersion green; core/release/notes/ZBHHXD.md
 - [ ] seen by a person: the board opened from another machine on the LAN reads the tickets and epics, and its new-ticket form writes nothing
 - [x] a client from the network that claims a loopback host is refused, and a write from the network is refused whatever it claims
   proof: core/web/web.go local() and the guard (core/web/web.go:430); core/web/web_test.go TestARequestFromTheNetworkIsNotThisMachine; from a container on the docker bridge: Host: 127.0.0.1 -> 403, Host: <allowed> -> 200 read and 403 write
