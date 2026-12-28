@@ -30,7 +30,7 @@ blocked-by: []
 related: []
 commits: []
 created-at: 2026-12-28T18:21:19Z
-updated-at: 2026-12-28T18:35:37Z
+updated-at: 2026-12-28T18:35:38Z
 claimed-by: CPSEGJ-1809251
 claimed-at: 2026-12-28T18:21:28Z
 updated-by: Dietmar Schinnerl
@@ -63,7 +63,7 @@ outcome-resolves: "a client on the internal LAN can read the board, read only"
 - [x] add the --bind flag to jaira web, and print an address a browser can open
 - [x] say at startup what another machine may type, and warn when --allow-host is missing
 - [x] a test for the listener and for the allow-host path
-- [ ] the release note and the docs
+- [x] the release note and the docs
 
 ## Progress
 - **2026-12-28 18:22 · Dietmar Schinnerl** — The guard in core/web/web.go:424 needs no change for this: a client that comes straight from the network is refused on write exactly as one that comes through the proxy is, because readOnly (core/web/web.go:462) is true for every host that is not loopback. What the bind adds is only reachability.
