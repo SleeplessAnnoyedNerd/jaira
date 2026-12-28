@@ -1,0 +1,56 @@
+---
+id: 01MAYY5BJM2XXTCM04PNZBHHXD
+title: "jaira web: bind the page to an address of its own, so the internal LAN can read the board"
+status: backlog
+ready: true
+creator: Dietmar Schinnerl
+assignee: Dietmar Schinnerl
+goal: "jaira web --bind <address> opens the page on that address. With --allow-host <name> it answers requests naming that name for reading only, so another machine on the internal LAN sees the board. The default stays 127.0.0.1."
+context: |-
+  `jaira web` listens on 127.0.0.1 only: `Listen` in core/web/web.go:729 hardcodes the address, and the guard in core/web/web.go:424 refuses every request that does not name a loopback host (403 "jaira web answers only on 127.0.0.1"). So the page cannot be reached from another machine at all.
+
+  Wanted: the board readable from another machine on the internal LAN. Read only - nobody on the LAN may write. No tailscale, no proxy, no TLS: the LAN itself is the gate.
+
+  What is already there: `--allow-host` (internal/cli/web.go:268) lets one more host name read, and `allowedHost` (core/web/web.go:475) compares it with the Host header. That path was built for a private proxy on this machine (`tailscale serve`), where the page stays on 127.0.0.1 and the proxy forwards. What is missing is only the bind address: the guard needs no change, because a client straight from the network is refused on write exactly as one through the proxy is.
+
+  Known limits that stay as they are:
+  - `readOnly` (core/web/web.go:462) is true for any host that is not loopback, so the form is read-only for a client on the LAN (core/web/write.go:94).
+  - a write from such a client is refused (errReadOnlyHost) unless the path is in `signedPaths` (core/web/phone.go:16) and a registered device signed it over https (core/phone/verify.go:310) - over plain http that path is closed anyway.
+  - `handleName` (core/web/web.go:694) and the messages API (core/web/messages.go:145) answer a loopback client only, so a LAN viewer is asked no name and sees no messages.
+  - `samePerson` (core/web/peer.go:20) reads the uid holding the socket out of /proc/net/tcp on Linux.
+
+  Out of scope: writing from the LAN, TLS on the jaira side, an authentication of a LAN client.
+
+  Decided on 2026-12-28: read-only LAN viewing; tailscale is for the outside, not for a LAN.
+definition-of-done: "jaira web --bind <address> listens on that address; the default stays 127.0.0.1, and the address printed is one a browser can open (not 0.0.0.0)."
+tags:
+  - web
+  - cli
+blocked-by: []
+related: []
+commits: []
+created-at: 2026-12-28T18:21:19Z
+updated-at: 2026-12-28T18:21:19Z
+---
+
+# jaira web: bind the page to an address of its own, so the internal LAN can read the board
+
+## Definition of Done
+
+- [ ] jaira web --bind <address> listens on that address; the default stays 127.0.0.1, and the address printed is one a browser can open (not 0.0.0.0).
+- [ ] A client naming a host that is not loopback is answered for reading when --allow-host names it, and refused otherwise; a write from such a client stays refused.
+- [ ] jaira web --bind 0.0.0.0 without --allow-host says at startup that it answers only requests naming a loopback host; with it, it says what to type on the other machine.
+- [ ] A test shows the listener takes the address it is given, and that the allow-host path still reads and refuses the write.
+- [ ] go test ./... -race green; a release note under core/release/notes/.
+
+## Options
+
+- [ ] brainstorm
+- [ ] planning
+
+## Plan
+
+<Steps, in order — filled in by the pre-process step, or by you.>
+
+## Progress
+
