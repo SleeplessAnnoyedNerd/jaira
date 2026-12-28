@@ -30,7 +30,7 @@ blocked-by: []
 related: []
 commits: []
 created-at: 2026-12-28T18:21:19Z
-updated-at: 2026-12-28T18:35:49Z
+updated-at: 2026-12-28T18:35:50Z
 claimed-by: CPSEGJ-1809251
 claimed-at: 2026-12-28T18:21:28Z
 updated-by: Dietmar Schinnerl
@@ -45,7 +45,8 @@ outcome-resolves: "a client on the internal LAN can read the board, read only"
 
 - [x] jaira web --bind <address> listens on that address; the default stays 127.0.0.1, and the address printed is one a browser can open (not 0.0.0.0).
   proof: core/web/web.go Listen; internal/cli/web.go --bind, openHost; core/web/web_test.go TestListenTakesTheAddressItIsGiven; internal/cli/web_test.go TestOpenHostTurnsAnUnspecifiedAddressIntoLoopback
-- [ ] A client naming a host that is not loopback is answered for reading when --allow-host names it, and refused otherwise; a write from such a client stays refused.
+- [x] A client naming a host that is not loopback is answered for reading when --allow-host names it, and refused otherwise; a write from such a client stays refused.
+  proof: core/web/web_test.go TestAllowHostReadsAndNeverWrites (unchanged, still green); over the network: GET /p/<key>/api/tickets 200, POST /p/<key>/api/tickets 403 'this address only reads'; over loopback the same POST reaches the handler (400, body missing fields)
 - [ ] jaira web --bind 0.0.0.0 without --allow-host says at startup that it answers only requests naming a loopback host; with it, it says what to type on the other machine.
 - [ ] A test shows the listener takes the address it is given, and that the allow-host path still reads and refuses the write.
 - [ ] the tests that cover the change are green; a release note under core/release/notes/
