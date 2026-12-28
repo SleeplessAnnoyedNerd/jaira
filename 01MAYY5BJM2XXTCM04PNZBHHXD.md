@@ -30,7 +30,7 @@ blocked-by: []
 related: []
 commits: []
 created-at: 2026-12-28T18:21:19Z
-updated-at: 2026-12-28T18:35:36Z
+updated-at: 2026-12-28T18:35:37Z
 claimed-by: CPSEGJ-1809251
 claimed-at: 2026-12-28T18:21:28Z
 updated-by: Dietmar Schinnerl
@@ -62,7 +62,7 @@ outcome-resolves: "a client on the internal LAN can read the board, read only"
 - [x] change Listen in core/web/web.go to take the address it listens on, and its three call sites
 - [x] add the --bind flag to jaira web, and print an address a browser can open
 - [x] say at startup what another machine may type, and warn when --allow-host is missing
-- [ ] a test for the listener and for the allow-host path
+- [x] a test for the listener and for the allow-host path
 - [ ] the release note and the docs
 
 ## Progress
