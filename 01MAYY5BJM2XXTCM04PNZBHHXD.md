@@ -30,7 +30,7 @@ blocked-by: []
 related: []
 commits: []
 created-at: 2026-12-28T18:21:19Z
-updated-at: 2026-12-28T18:35:52Z
+updated-at: 2026-12-28T18:39:28Z
 claimed-by: CPSEGJ-1809251
 claimed-at: 2026-12-28T18:21:28Z
 updated-by: Dietmar Schinnerl
@@ -75,3 +75,8 @@ outcome-resolves: "a client on the internal LAN can read the board, read only"
 The risk that comes with it, stated once so that it is not lost: the loopback bind was the authentication. There is no login in the web front. allowedHost (core/web/web.go:475) compares the Host header, which the client chooses, so whoever reaches the address can read every ticket of every project jaira knows - goals, contexts, definitions of done, notes. On a private network that is the gate; it is not a security control. Writes stay closed, and that is the part that holds.
 
 Also: 0.0.0.0 is every interface, not a specific address. Binding a specific address (the one of this machine on that network) is the narrower thing and is what --bind is for.
+- **2026-12-28 18:39 · Dietmar Schinnerl** — The guard DOES need a change, and the earlier note here was wrong about that. A host name is the client's to choose: with the page bound to 127.0.0.1 the bind itself kept the promise that a request naming a loopback host came from this machine, but a listener on the network has no such promise. A client on the LAN that sends "Host: 127.0.0.1:7420" would have reached the write handler - the guard answers a loopback host, and a write from there is not refused.
+
+What replaced it: the peer of the connection decides, not the host name (local() in core/web/web.go). A request that names a loopback host must come from a local peer, and a write must come from a local peer. A server that listens on loopback is reached from this machine only, so nothing changes for it; a server that listens on the network is reached from here by a peer on this machine, which is the one that connected to its own address there.
+
+Proved from a container on the docker bridge, a peer that is another machine: a read naming the allowed host answers 200, a write answers 403, and a request claiming "Host: 127.0.0.1" answers 403 as well.
