@@ -32,7 +32,7 @@ blocked-by: []
 related: []
 commits: []
 created-at: 2026-12-28T18:21:19Z
-updated-at: 2026-12-28T18:39:43Z
+updated-at: 2026-12-28T18:39:52Z
 claimed-by: CPSEGJ-1809251
 claimed-at: 2026-12-28T18:21:28Z
 updated-by: Dietmar Schinnerl
@@ -55,6 +55,7 @@ outcome-resolves: "a client on the internal LAN can read the board, read only"
   proof: core/web/web_test.go TestListenTakesTheAddressItIsGiven, TestAListenerOnEveryInterfaceAnswersFromTheNetwork, TestAllowHostReadsAndNeverWrites
 - [ ] the tests that cover the change are green; a release note under core/release/notes/
 - [ ] seen by a person: the board opened from another machine on the LAN reads the tickets and epics, and its new-ticket form writes nothing
+- [ ] a client from the network that claims a loopback host is refused, and a write from the network is refused whatever it claims
 
 ## Options
 
