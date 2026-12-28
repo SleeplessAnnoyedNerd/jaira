@@ -30,7 +30,7 @@ blocked-by: []
 related: []
 commits: []
 created-at: 2026-12-28T18:21:19Z
-updated-at: 2026-12-28T18:35:38Z
+updated-at: 2026-12-28T18:35:48Z
 claimed-by: CPSEGJ-1809251
 claimed-at: 2026-12-28T18:21:28Z
 updated-by: Dietmar Schinnerl
@@ -43,7 +43,8 @@ outcome-resolves: "a client on the internal LAN can read the board, read only"
 
 ## Definition of Done
 
-- [ ] jaira web --bind <address> listens on that address; the default stays 127.0.0.1, and the address printed is one a browser can open (not 0.0.0.0).
+- [x] jaira web --bind <address> listens on that address; the default stays 127.0.0.1, and the address printed is one a browser can open (not 0.0.0.0).
+  proof: core/web/web.go Listen; internal/cli/web.go --bind, openHost; core/web/web_test.go TestListenTakesTheAddressItIsGiven; internal/cli/web_test.go TestOpenHostTurnsAnUnspecifiedAddressIntoLoopback
 - [ ] A client naming a host that is not loopback is answered for reading when --allow-host names it, and refused otherwise; a write from such a client stays refused.
 - [ ] jaira web --bind 0.0.0.0 without --allow-host says at startup that it answers only requests naming a loopback host; with it, it says what to type on the other machine.
 - [ ] A test shows the listener takes the address it is given, and that the allow-host path still reads and refuses the write.
