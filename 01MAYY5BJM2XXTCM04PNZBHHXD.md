@@ -1,7 +1,7 @@
 ---
 id: 01MAYY5BJM2XXTCM04PNZBHHXD
 title: "jaira web: bind the page to an address of its own, so the internal LAN can read the board"
-status: in-progress
+status: critique
 ready: true
 creator: Dietmar Schinnerl
 assignee: Dietmar Schinnerl
@@ -88,3 +88,4 @@ Also: 0.0.0.0 is every interface, not a specific address. Binding a specific add
 What replaced it: the peer of the connection decides, not the host name (local() in core/web/web.go). A request that names a loopback host must come from a local peer, and a write must come from a local peer. A server that listens on loopback is reached from this machine only, so nothing changes for it; a server that listens on the network is reached from here by a peer on this machine, which is the one that connected to its own address there.
 
 Proved from a container on the docker bridge, a peer that is another machine: a read naming the allowed host answers 200, a write answers 403, and a request claiming "Host: 127.0.0.1" answers 403 as well.
+- **2026-12-28 18:46 · Dietmar Schinnerl** — worked: in-progress on minimax-m3 high (by jaira move)
