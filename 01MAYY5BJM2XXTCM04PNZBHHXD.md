@@ -30,7 +30,7 @@ blocked-by: []
 related: []
 commits: []
 created-at: 2026-12-28T18:21:19Z
-updated-at: 2026-12-28T18:21:28Z
+updated-at: 2026-12-28T18:21:52Z
 claimed-by: CPSEGJ-1809251
 claimed-at: 2026-12-28T18:21:28Z
 updated-by: Dietmar Schinnerl
@@ -54,6 +54,8 @@ updated-by: Dietmar Schinnerl
 ## Plan
 
 <Steps, in order — filled in by the pre-process step, or by you.>
+
+- [ ] change Listen in core/web/web.go to take the address it listens on, and its three call sites
 
 ## Progress
 
