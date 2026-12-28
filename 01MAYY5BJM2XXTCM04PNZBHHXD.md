@@ -30,7 +30,7 @@ blocked-by: []
 related: []
 commits: []
 created-at: 2026-12-28T18:21:19Z
-updated-at: 2026-12-28T18:21:56Z
+updated-at: 2026-12-28T18:22:07Z
 claimed-by: CPSEGJ-1809251
 claimed-at: 2026-12-28T18:21:28Z
 updated-by: Dietmar Schinnerl
@@ -62,4 +62,8 @@ updated-by: Dietmar Schinnerl
 - [ ] the release note and the docs
 
 ## Progress
+- **2026-12-28 18:22 · Dietmar Schinnerl** — The guard in core/web/web.go:424 needs no change for this: a client that comes straight from the network is refused on write exactly as one that comes through the proxy is, because readOnly (core/web/web.go:462) is true for every host that is not loopback. What the bind adds is only reachability.
 
+The risk that comes with it, stated once so that it is not lost: the loopback bind was the authentication. There is no login in the web front. allowedHost (core/web/web.go:475) compares the Host header, which the client chooses, so whoever reaches the address can read every ticket of every project jaira knows - goals, contexts, definitions of done, notes. On a private network that is the gate; it is not a security control. Writes stay closed, and that is the part that holds.
+
+Also: 0.0.0.0 is every interface, not a specific address. Binding a specific address (the one of this machine on that network) is the narrower thing and is what --bind is for.
