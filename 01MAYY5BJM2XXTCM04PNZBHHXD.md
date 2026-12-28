@@ -7,16 +7,18 @@ creator: Dietmar Schinnerl
 assignee: Dietmar Schinnerl
 goal: "jaira web --bind <address> opens the page on that address. With --allow-host <name> it answers requests naming that name for reading only, so another machine on the internal LAN sees the board. The default stays 127.0.0.1."
 context: |-
-  `jaira web` listens on 127.0.0.1 only: `Listen` in core/web/web.go:729 hardcodes the address, and the guard in core/web/web.go:424 refuses every request that does not name a loopback host (403 "jaira web answers only on 127.0.0.1"). So the page cannot be reached from another machine at all.
+  `jaira web` listens on 127.0.0.1 only: `Listen` in core/web/web.go:780 hardcodes the address, and the guard in core/web/web.go:430 refuses every request that does not name a loopback host (403 "jaira web answers only on 127.0.0.1"). So the page cannot be reached from another machine at all.
 
   Wanted: the board readable from another machine on the internal LAN. Read only - nobody on the LAN may write. No tailscale, no proxy, no TLS: the LAN itself is the gate.
 
-  What is already there: `--allow-host` (internal/cli/web.go:268) lets one more host name read, and `allowedHost` (core/web/web.go:475) compares it with the Host header. That path was built for a private proxy on this machine (`tailscale serve`), where the page stays on 127.0.0.1 and the proxy forwards. What is missing is only the bind address: the guard needs no change, because a client straight from the network is refused on write exactly as one through the proxy is.
+  What is already there: `--allow-host` (internal/cli/web.go:268) lets one more host name read, and `allowedHost` (core/web/web.go:523) compares it with the Host header. That path was built for a private proxy on this machine (`tailscale serve`), where the page stays on 127.0.0.1 and the proxy forwards.
+
+  What the bind adds on top of that is reachability, and with it one hole to close. A host name is the client to choose, so with the page on the network a client can send "Host: 127.0.0.1:7420" and be taken for a request from this machine - the guard answers a loopback host, and a write from there was not refused. The guard has to ask the peer of the connection instead (local() in core/web/web.go:485): a request that names a loopback host must come from a local peer, and a write must come from a local peer. A server that listens on loopback is reached from this machine only, so nothing changes for it.
 
   Known limits that stay as they are:
-  - `readOnly` (core/web/web.go:462) is true for any host that is not loopback, so the form is read-only for a client on the LAN (core/web/write.go:94).
+  - `readOnly` (core/web/web.go:510) is true for any host that is not loopback, so the form is read-only for a client on the LAN (core/web/write.go:94).
   - a write from such a client is refused (errReadOnlyHost) unless the path is in `signedPaths` (core/web/phone.go:16) and a registered device signed it over https (core/phone/verify.go:310) - over plain http that path is closed anyway.
-  - `handleName` (core/web/web.go:694) and the messages API (core/web/messages.go:145) answer a loopback client only, so a LAN viewer is asked no name and sees no messages.
+  - `handleName` (core/web/web.go:744) and the messages API (core/web/messages.go:145) answer a loopback client only, so a LAN viewer is asked no name and sees no messages.
   - `samePerson` (core/web/peer.go:20) reads the uid holding the socket out of /proc/net/tcp on Linux.
 
   Out of scope: writing from the LAN, TLS on the jaira side, an authentication of a LAN client.
@@ -30,7 +32,7 @@ blocked-by: []
 related: []
 commits: []
 created-at: 2026-12-28T18:21:19Z
-updated-at: 2026-12-28T18:39:28Z
+updated-at: 2026-12-28T18:39:43Z
 claimed-by: CPSEGJ-1809251
 claimed-at: 2026-12-28T18:21:28Z
 updated-by: Dietmar Schinnerl
