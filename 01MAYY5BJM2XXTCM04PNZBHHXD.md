@@ -30,10 +30,13 @@ blocked-by: []
 related: []
 commits: []
 created-at: 2026-12-28T18:21:19Z
-updated-at: 2026-12-28T18:22:08Z
+updated-at: 2026-12-28T18:22:10Z
 claimed-by: CPSEGJ-1809251
 claimed-at: 2026-12-28T18:21:28Z
 updated-by: Dietmar Schinnerl
+outcome-what: "the page listens on an address of its own, and says what another machine may type"
+outcome-why: the board could not be reached from another machine at all
+outcome-resolves: "a client on the internal LAN can read the board, read only"
 ---
 
 # jaira web: bind the page to an address of its own, so the internal LAN can read the board
