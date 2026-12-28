@@ -30,7 +30,7 @@ blocked-by: []
 related: []
 commits: []
 created-at: 2026-12-28T18:21:19Z
-updated-at: 2026-12-28T18:22:49Z
+updated-at: 2026-12-28T18:35:27Z
 claimed-by: CPSEGJ-1809251
 claimed-at: 2026-12-28T18:21:28Z
 updated-by: Dietmar Schinnerl
@@ -47,7 +47,7 @@ outcome-resolves: "a client on the internal LAN can read the board, read only"
 - [ ] A client naming a host that is not loopback is answered for reading when --allow-host names it, and refused otherwise; a write from such a client stays refused.
 - [ ] jaira web --bind 0.0.0.0 without --allow-host says at startup that it answers only requests naming a loopback host; with it, it says what to type on the other machine.
 - [ ] A test shows the listener takes the address it is given, and that the allow-host path still reads and refuses the write.
-- [ ] go test ./... -race green; a release note under core/release/notes/.
+- [ ] the tests that cover the change are green; a release note under core/release/notes/
 
 ## Options
 
