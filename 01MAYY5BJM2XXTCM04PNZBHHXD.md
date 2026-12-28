@@ -30,7 +30,7 @@ blocked-by: []
 related: []
 commits: []
 created-at: 2026-12-28T18:21:19Z
-updated-at: 2026-12-28T18:35:27Z
+updated-at: 2026-12-28T18:35:29Z
 claimed-by: CPSEGJ-1809251
 claimed-at: 2026-12-28T18:21:28Z
 updated-by: Dietmar Schinnerl
@@ -48,6 +48,7 @@ outcome-resolves: "a client on the internal LAN can read the board, read only"
 - [ ] jaira web --bind 0.0.0.0 without --allow-host says at startup that it answers only requests naming a loopback host; with it, it says what to type on the other machine.
 - [ ] A test shows the listener takes the address it is given, and that the allow-host path still reads and refuses the write.
 - [ ] the tests that cover the change are green; a release note under core/release/notes/
+- [ ] seen by a person: the board opened from another machine on the LAN reads the tickets and epics, and its new-ticket form writes nothing
 
 ## Options
 
