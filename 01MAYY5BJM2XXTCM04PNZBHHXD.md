@@ -30,7 +30,7 @@ blocked-by: []
 related: []
 commits: []
 created-at: 2026-12-28T18:21:19Z
-updated-at: 2026-12-28T18:21:54Z
+updated-at: 2026-12-28T18:21:55Z
 claimed-by: CPSEGJ-1809251
 claimed-at: 2026-12-28T18:21:28Z
 updated-by: Dietmar Schinnerl
@@ -58,6 +58,7 @@ updated-by: Dietmar Schinnerl
 - [ ] change Listen in core/web/web.go to take the address it listens on, and its three call sites
 - [ ] add the --bind flag to jaira web, and print an address a browser can open
 - [ ] say at startup what another machine may type, and warn when --allow-host is missing
+- [ ] a test for the listener and for the allow-host path
 
 ## Progress
 
