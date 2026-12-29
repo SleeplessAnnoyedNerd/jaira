@@ -36,7 +36,7 @@ commits:
   - fb2611c34
   - e55280a0f
 created-at: 2026-12-28T18:21:19Z
-updated-at: 2026-12-29T08:43:16Z
+updated-at: 2026-12-29T08:43:17Z
 claimed-by: CPSEGJ-1809251
 claimed-at: 2026-12-28T18:21:28Z
 updated-by: Dietmar Schinnerl
@@ -70,6 +70,12 @@ review-verdict-gaps: |-
   note: edge: fix-now: internal/cli/web.go:261 - the startup line promises "to decide and write tickets there too: jaira web device add, over https" in the network-bind mode too, where the page the command prints is plain http: a browser off localhost has no secure context there and the guard wants an https Origin (core/web/web.go:451, phone.OriginOf), so no device can sign at that address - the bug hunt of 2026-12-29 07:53 found this line and aa70b1007 added "over https", which covers the proxy case (tailscale serve serves https) but not the bind this ticket adds - print the device sentence only for a loopback bind, or say that it takes a proxy that serves https
   note: edge: fix-now: core/release/notes/ZBHHXD.md - the note says that --bind opens the page on another address and when it is refused, but not that a client on the network reads the board and writes nothing - that is the property a reader must know before binding the page to a network, so say it in the first line
   note: limit: the peer of the connection decides what "this machine" means (core/web/web.go:481), so a forwarder on this machine that rewrites the Host to a loopback host and adds no forwarding header makes a client on the network a local peer and the write path open - the read-only promise holds for the address the command prints, not for a proxy in front of it
+review-check: |-
+  1. cd ~/Documents/Work/Projects/VolaTec/jaira && go run ./cmd/jaira web --no-open --bind 0.0.0.0 --allow-host 192.168.1.10 - it prints "jaira web: on another machine: http://192.168.1.10:<port>"; note the port
+  2. on another machine of the LAN, open that address in a browser - the board shows the project's tickets and epics
+  3. on the same page, fill in "New ticket" and send it - the page refuses it because the address only reads, and jaira list in the folder of step 1 shows no new ticket
+  4. on the other machine, curl -H "Host: 127.0.0.1" http://192.168.1.10:<port>/api/projects - the answer is 403 with "this request does not come from this machine"
+  5. cd ~/Documents/Work/Projects/VolaTec/jaira && go test ./core/web -run 'TestARequestFromTheNetworkIsNotThisMachine|TestListenTakesTheAddressItIsGiven|TestThePhoneStateGoesOnlyToThisMachine' - ok
 ---
 
 # jaira web: bind the page to an address of its own, so the internal LAN can read the board
