@@ -32,13 +32,13 @@ blocked-by: []
 related: []
 commits: []
 created-at: 2026-12-28T18:21:19Z
-updated-at: 2026-12-29T15:43:37Z
+updated-at: 2026-12-29T15:43:49Z
 claimed-by: CPSEGJ-1809251
 claimed-at: 2026-12-28T18:21:28Z
 updated-by: Dietmar Schinnerl
-outcome-what: "the page listens on an address of its own, and says what another machine may type"
-outcome-why: the board could not be reached from another machine at all
-outcome-resolves: "a client on the internal LAN can read the board, read only"
+outcome-what: "the page answers the addresses of this machine on the listener, and the command prints those"
+outcome-why: "the line the command printed was whatever --allow-host said, and --allow-host is not a statement about this machine"
+outcome-resolves: "a client on the internal LAN reads the board, read only, at an address that answers"
 executed-by: minimax-m3 high
 review-summary: |-
   Full review of the branch end 688103afe: it is c1fed467a's code - the state the second round accepted - with one gofmt line in core/web/web_test.go added, and the six commits between (the spelling class and the listener-based decision) cut out again by the person on 2026-12-29.
