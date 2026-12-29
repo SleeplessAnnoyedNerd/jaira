@@ -32,7 +32,7 @@ blocked-by: []
 related: []
 commits: []
 created-at: 2026-12-28T18:21:19Z
-updated-at: 2026-12-29T15:30:35Z
+updated-at: 2026-12-29T15:30:40Z
 claimed-by: CPSEGJ-1809251
 claimed-at: 2026-12-28T18:21:28Z
 updated-by: Dietmar Schinnerl
@@ -89,7 +89,7 @@ given-back: 0 before round 3
 - [x] jaira web --bind 0.0.0.0 needs no --allow-host, and prints every address this machine has on the listener as one to type on the other machine, so nothing is printed that does not answer
   proof: core/web/web.go OwnAddresses; core/web/web_test.go TestOwnAddresses; measured: --bind 0.0.0.0 with no --allow-host prints five 'on another machine' lines, one per address of this machine whose interface has a carrier, the IPv6 tailscale one among them and answering 200; the two docker bridges without a carrier are not printed, and a read naming one answers 403; a loopback bind prints none; --bind 192.168.0.58, an address this machine does not have, is refused by the listen itself with exit 1
 - [x] A test shows the listener takes the address it is given, and that the allow-host path still reads and refuses the write.
-  proof: core/web/web_test.go TestListenTakesTheAddressItIsGiven, TestAListenerOnEveryInterfaceAnswersFromTheNetwork, TestAllowHostReadsAndNeverWrites, TestTheMachinesOwnAddressesReadAndNeverWrite, TestAnOwnAddressIsReadWhateverItsCase, TestOwnAddresses
+  proof: core/web/web_test.go TestListenTakesTheAddressItIsGiven, TestAListenerOnEveryInterfaceAnswersFromTheNetwork, TestAllowHostReadsAndNeverWrites, TestTheMachinesOwnAddressesReadAndNeverWrite, TestAnOwnAddressIsReadWhateverItsCase, TestOwnAddresses, TestAClientFromTheNetworkReadsUnderAnOwnAddressAndNotUnderALoopbackOne; internal/cli/web_test.go TestOpenHostTurnsAnUnspecifiedAddressIntoLoopback, TestABindOnTheNetworkRefusesAnAllowHostItCannotUse
 - [x] the tests that cover the change are green; a release note under core/release/notes/
   proof: go build ./..., go vet ./... and gofmt -l core/ internal/ cmd/ clean; go test ./core/web green (3.0s) and ./internal/cli green (338s); go test ./internal/wintrap and go test ./core/role -run TestEveryInstalledFileIsAShippedVersion green; the whole suite as CI runs it, scripts/test-shard.sh 0 1 -race -timeout 20m, 49 packages ok and no failure; core/release/notes/ZBHHXD.md rewritten to the three lines that ship
 - [ ] seen by a person: the board opened from another machine on the LAN reads the tickets and epics, and its new-ticket form writes nothing
