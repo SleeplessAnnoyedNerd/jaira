@@ -15,19 +15,9 @@ context: |-
   Vorschlag: das Schema als Tabelle in docs/LANES.md plus 'jaira lanes template' daraus erzeugt, und validate warnt bei unbekannten Feldern. Kein JSON-Schema-Werkzeug - kein Leser dafuer.
 definition-of-done: "docs/LANES.md nennt jedes Frontmatter-Feld mit Typ, Pflicht und Bedeutung; 'jaira lanes template' und die Tabelle stimmen ueberein (Test); 'jaira validate' warnt bei einem unbekannten Feld in einer Lane-Datei"
 blocked-by: []
-commits:
-  - 6c5d81b28e18049c24bafd21a1d639c263474a32
+commits: []
 created-at: 2026-08-27T15:55:56Z
-updated-at: 2026-11-30T11:44:31Z
-updated-by: Berk
-rejected-kind: duplicate
-rejected-why: "geht in BGZ0SW auf: das Ticket-Schema dort deckt ab, was eine Lane-Datei setzen darf. Abgelehnt auf Berks Wort (30.11.)."
-rejected-by: Berk
-rejected-at: "2026-11-30T11:44:31Z"
-rejected-duplicate-of: 01M4X5J1QRR70AM2B2JPBGZ0SW
-rejected-linked: "true"
-related:
-  - 01M4X5J1QRR70AM2B2JPBGZ0SW
+updated-at: 2026-08-27T15:55:56Z
 ---
 
 # Ein Schema sagt, was eine Lane-Datei setzen darf
