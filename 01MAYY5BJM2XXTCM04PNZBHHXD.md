@@ -32,7 +32,7 @@ blocked-by: []
 related: []
 commits: []
 created-at: 2026-12-28T18:21:19Z
-updated-at: 2026-12-29T16:35:28Z
+updated-at: 2026-12-29T16:35:55Z
 claimed-by: CPSEGJ-1809251
 claimed-at: 2026-12-28T18:21:28Z
 updated-by: Dietmar Schinnerl
@@ -45,7 +45,12 @@ round: 4
 back-from: signoff
 back-by: person
 back-count: 1
-review-gaps: "folded the trailing-dot trim into sameAddress, which allowedHost uses as well (was two places trimming it); no dead code was left by this change - Server.Addresses and Hub.Addresses are gone with every caller updated, and the slices import went with them; no wrapper and no variable named worse than the expression it holds; nothing on a path that runs often"
+review-gaps: |-
+  note: limit: a forwarder on this machine that rewrites the Host to a loopback address and adds no forwarding header makes a client on the network a local peer and opens the write path - upstream has it too, and this ticket's notes record it twice
+  note: limit: the unread count stays open to a client on the network, and GET /api/events streams the sync record and the refused pushes with their paths
+  note: elsewhere: core/phone/verify.go:312 - phone.OriginOf trusts the Origin header, which the client chooses; the one-time code and the passkey signature are the real barrier, and that is the phone module's design, not this change's
+  note: limit: an interface that is up but not routed to the peer is printed all the same - the command cannot tell
+  note: edge: --bind ip6-localhost --allow-host 127.0.0.1 is refused though the listener would be on loopback, for the refusal decides from the spelling of --bind; the owner cut that class on 2026-12-29, and the cost is a needless refusal
 test-verdict: "pass: gates - go build ./..., go vet ./... and gofmt -l clean; go test ./core/web green, ./internal/cli green, ./internal/wintrap green, go test ./core/role -run TestEveryInstalledFileIsAShippedVersion green; the whole suite as CI runs it, scripts/test-shard.sh 0 1 -race -timeout 20m, 49 packages ok and no failure, exit 0, over the commit the branch ends on. The demand - definition-of-done items 1, 2, 3, 4, 5, 7 and 8 verified in the tree, each against the file and the test its proof names; item 6 starts with 'seen by a person:' and is left open for the person. The behaviour, on a scratch board with the binary built from the branch: the normal case, a read from a container on the docker bridge naming the address it reached answers 200 and the board comes back; a failure path, a bind to an address this machine does not have exits 1 with 'cannot assign requested address' and writes nothing, a write from the network answers 403 'this address only reads', a request claiming a loopback host answers 403 'this request does not come from this machine', a write through a plain TCP forwarder on this machine answers 403 with and without a forwarding header of its own, and an empty --bind exits 2; two writers at once - the change writes nothing of its own, it changes no file and no ref, so there is nothing to collide over"
 hunt-verdict: "pass: 8 readings, the last one's blocker corrected - a write through a proxy on this machine - and measured with a plain TCP forwarder, the way ssh -L behaves: a read 200, a write 403, with and without a forwarding header of its own. Known limits, named here rather than corrected: a forwarder on this machine that rewrites the Host to loopback and adds no forwarding header makes a client on the network a local peer and opens the write path, which upstream has too and the first note of this ticket records; the addresses the command prints are read once, when it starts, so a DHCP that renews leaves the printed line stale, though the page itself answers wherever it is reached; the name on the tickets is the board's own and goes with them; GET /api/events streams the sync state, refused pushes and the paths in them, to any client on the network"
 review-verdict: "accept: the branch end is the code the second round accepted with the spelling class cut by the person, measured again on the binary built from it - every bind value prints an address that answers, every refusal answers exit 2, and definition-of-done items 1, 2, 3, 4, 5, 7 and 8 hold; two fix-now edges are left, both in the text and the spelling the cut left behind"
