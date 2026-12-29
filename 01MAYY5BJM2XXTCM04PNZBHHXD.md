@@ -41,7 +41,7 @@ commits:
   - ca83f3cab
   - 85d63f68a
 created-at: 2026-12-28T18:21:19Z
-updated-at: 2026-12-29T11:29:36Z
+updated-at: 2026-12-29T11:30:30Z
 claimed-by: CPSEGJ-1809251
 claimed-at: 2026-12-28T18:21:28Z
 updated-by: Dietmar Schinnerl
@@ -222,3 +222,4 @@ Also: core/web/web_test.go was not gofmt -l clean since the first commit; it is 
 - the test skipped the assertion that did not need the name it asked about; the two are apart now.
 - the refusal said "no resolver reads it as one" where a hosts file can answer such a name; the rule asks the resolver, so the message is gone with it.
 The wildcard rule, WildcardHost, was left with no caller but the tests and is gone; its cases are in the new test.
+- **2026-12-29 11:30 · Dietmar Schinnerl** — bughunt: done at 5d93aa04d - 3 findings (3 change, 0 pre-existing; 1 of the change ones is a blocker) in 3 modules, eighth hunt; concurrency, error paths, input, permissions checked; files: AGENTS.md CLAUDE.md core/release/notes/ZBHHXD.md core/web/messages.go core/web/messages_test.go core/web/phone.go core/web/web.go core/web/web_test.go docs/COMMANDS.md internal/cli/web.go internal/cli/web_phone_test.go internal/cli/web_test.go .jaira/lanes/brainstorm.md .jaira/lanes/critique.md .jaira/lanes/in-progress.md .jaira/lanes/optimize.md .jaira/lanes/pre-process.md .jaira/lanes/review.md .jaira/lanes/testing.md
