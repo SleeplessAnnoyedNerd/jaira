@@ -38,7 +38,7 @@ commits:
   - aa70b1007
   - c1fed467a
 created-at: 2026-12-28T18:21:19Z
-updated-at: 2026-12-29T08:46:20Z
+updated-at: 2026-12-29T08:48:50Z
 claimed-by: CPSEGJ-1809251
 claimed-at: 2026-12-28T18:21:28Z
 updated-by: Dietmar Schinnerl
@@ -47,13 +47,17 @@ outcome-why: the board could not be reached from another machine at all
 outcome-resolves: "a client on the internal LAN can read the board, read only"
 executed-by: minimax-m3 high
 review-summary: |-
-  jaira web can now listen on an address of its own: --bind says where, and the default stays 127.0.0.1. A bind on the network needs --allow-host; the page then answers requests naming that host for reading only - every write from there is refused, and over plain http no device can sign there either.
+  Delta review from e55280a0f, the commit the first round ended on: c1fed467a repairs the three findings of that round and ships nothing else.
 
-  The hole the bind opens is closed in the guard. A host name is the client's to choose, so the peer of the connection decides now whether a request came from this machine (local() in core/web/web.go): a request from the network that names a loopback host is refused, and a request that names the allowed host reads and nothing else - no name, no messages, no phone state (GET /api/phone answers a local connection only), no write.
+  The blocker: openHost (internal/cli/web.go:325) returns the address the listener is on when it is a loopback one - 127.0.0.2 stays 127.0.0.2, ::1 stays ::1 - and 127.0.0.1 only for "localhost" and for the wildcard. Measured with the binary built from HEAD: --bind 127.0.0.1, --bind 127.0.0.2, --bind ::1, --bind localhost, --bind 0.0.0.0 and --bind :: each print an address that answers 200, where before --bind 127.0.0.2 and --bind ::1 printed one that refused the connection.
 
-  Around that: the address the command opens is one the page answers, the flag combinations that contradict each other are usage errors, the server got read, write and idle timeouts so a client from the network cannot hold a connection open, "localhost" is compared case-insensitively, and the release note and docs/COMMANDS.md tell the reader what changed.
+  The startup line (internal/cli/web.go:261) names the condition instead of promising: "a registered device decides and writes there too, when a proxy in front serves the page over https: jaira web device add". The plain-http page the bind adds promises no device, and the sentence holds where it applies - a proxy that serves the allow-host name over https gives the Origin the guard wants (core/web/web.go:451) and the passkey is bound to that name.
 
-  Read whole: core/web/web.go, messages.go, phone.go, hub.go, write.go, waiting.go, internal/cli/web.go and the tests they carry; the whole branch, including the two commits the ticket does not name - 8fc2016ce regenerates the board files and carries no source, aa70b1007 and e55280a0f carry the two bug hunts' repairs. Left alone, standing on the note of 2026-12-29 08:19: the phone state still goes to every account of this machine (core/web/phone.go:58, blame 061a8fb4af, before this ticket). Not checked: a rogue device registration - the one-time code is five random bytes with five tries - and a second Unix account on this machine.
+  The release note (core/release/notes/ZBHHXD.md) says in its first line that a client on the network reads the board and writes nothing. Three lines, one change each, none wrapped.
+
+  The guard, the peer rule and the rest of the branch are untouched by this commit; they were read whole in the first round and I did not read them again. Left alone, standing on the note of 2026-12-29 08:19: the phone state still goes to every account of this machine (core/web/phone.go:58, blame 061a8fb4af, before this ticket).
+
+  Tests: go test ./core/web (uncached) and go test ./internal/cli -run 'Web|Listen|OpenHost|Bind|Connection|AllowHost|Phone' green, go test ./internal/wintrap and go test ./core/role -run '^TestEveryInstalledFileIsAShippedVersion$' green.
 round: 3
 back-from: review
 back-by: lane
