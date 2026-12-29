@@ -14,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/BeMuCa/jaira/core/away"
 	"github.com/BeMuCa/jaira/core/phone"
 )
 
@@ -796,11 +797,19 @@ func TestThePersonAtTheKeyboardWritesThroughThePageAtItsOwnAddress(t *testing.T)
 	}
 }
 
-// An IPv6 address is hex, and whoever types it may spell it in either case: the
-// guard reads the same address, and a bracket and a port go with it.
+// An IPv6 address is hex, and whoever types it may spell it in either case, in
+// full, or in brackets with or without a port: the guard reads the same
+// address every time.
 func TestAnOwnAddressIsReadWhateverItsCase(t *testing.T) {
 	const own = "fd7a:115c:a1e0::4c28:c86c"
-	for _, host := range []string{own, strings.ToUpper(own), "[" + own + "]:7601", "[" + strings.ToUpper(own) + "]:7601"} {
+	for _, host := range []string{
+		own,
+		strings.ToUpper(own),
+		"[" + own + "]:7601",
+		"[" + strings.ToUpper(own) + "]:7601",
+		"[" + own + "]",
+		"fd7a:115c:a1e0:0000:0000:0000:4c28:c86c",
+	} {
 		r := httptest.NewRequest("GET", "/api/waiting", nil)
 		r.Host = host
 		r.RemoteAddr = own + ":54321"
@@ -811,6 +820,49 @@ func TestAnOwnAddressIsReadWhateverItsCase(t *testing.T) {
 		if w.Code != 200 {
 			t.Errorf("Host %q: %d %s; want 200", host, w.Code, w.Body)
 		}
+	}
+}
+
+// A client on the network reads the board and nothing else: the messages, the
+// whereabouts, the name question and the phone state stay with this machine.
+func TestAClientFromTheNetworkGetsNoPersonalState(t *testing.T) {
+	const own = "192.168.0.196"
+	srv := &Server{
+		Source:    &fakeSource{},
+		AllowHost: "board.example.ts.net",
+		Name:      func() any { return "ask" },
+		Phones:    &phone.Store{Registry: &phone.Registry{Home: t.TempDir()}, Project: "p"},
+		Away: func() (AwayProjects, error) {
+			return AwayProjects{Projects: []AwayProject{{Key: "p", Name: "p", Stand: away.Stand{State: away.Away}}}}, nil
+		},
+	}
+	for _, c := range []struct {
+		target string
+		want   int
+		body   string
+	}{
+		{"/api/messages", http.StatusForbidden, "messages are shown only on an unlocked device here"},
+		{"/api/away", http.StatusOK, `"read_only":true`},
+		{"/api/name", http.StatusOK, `"ask":""`},
+		{"/api/phone", http.StatusOK, `"host":""`},
+	} {
+		t.Run(c.target, func(t *testing.T) {
+			r := httptest.NewRequest("GET", c.target, nil)
+			r.Host = own
+			// The peer is another machine; the connection was made to this
+			// machine's own address.
+			r.RemoteAddr = "192.168.0.5:54321"
+			r = r.WithContext(context.WithValue(r.Context(), http.LocalAddrContextKey,
+				&net.TCPAddr{IP: net.ParseIP(own), Port: 7420}))
+			w := httptest.NewRecorder()
+			srv.Handler().ServeHTTP(w, r)
+			if w.Code != c.want {
+				t.Fatalf("%d %s; want %d", w.Code, w.Body, c.want)
+			}
+			if !strings.Contains(w.Body.String(), c.body) {
+				t.Errorf("%s: %s; want it to hold %s", c.target, w.Body, c.body)
+			}
+		})
 	}
 }
 

@@ -2,9 +2,11 @@ package cli
 
 import (
 	"encoding/json"
+	"fmt"
 	"io"
 	"log"
 	"maps"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -884,6 +886,43 @@ func TestOpenHostTurnsAnUnspecifiedAddressIntoLoopback(t *testing.T) {
 		l.Close()
 		if got != c.want {
 			t.Errorf("openHost(%q) = %q; want %q", c.bind, got, c.want)
+		}
+	}
+}
+
+// The startup lines name the addresses another machine reaches the page at,
+// one each, with the port the listener got.
+func TestTheStartupNamesTheAddressesAnotherMachineReaches(t *testing.T) {
+	l, err := web.Listen("0.0.0.0", 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer l.Close()
+	_, port, err := net.SplitHostPort(l.Addr().String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	own := web.OwnAddresses(l)
+	if len(own) == 0 {
+		t.Skip("this machine has no address on a network")
+	}
+	lines := webStartup(l, port, "")
+	for _, a := range own {
+		want := fmt.Sprintf("jaira web: on another machine: http://%s/  (read only)", net.JoinHostPort(a, port))
+		if !slices.Contains(lines, want) {
+			t.Errorf("the startup lines %q do not hold %q", lines, want)
+		}
+	}
+}
+
+// A link-local address is no address another machine types: the zone it needs
+// does not travel in a host header, so the page could not answer it.
+func TestALinkLocalBindIsRefused(t *testing.T) {
+	ada, _ := twoBoards(t)
+	for _, bind := range []string{"fe80::1%lo", "fe80::1%eth0"} {
+		out, err := runCLI(t, ada, "web", "--no-open", "--bind", bind)
+		if err == nil || !strings.Contains(err.Error(), "link-local") {
+			t.Errorf("--bind %q: %v\n%s", bind, err, out)
 		}
 	}
 }

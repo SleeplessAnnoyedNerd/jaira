@@ -250,9 +250,6 @@ Stop it with Ctrl-C.`,
 			if err != nil {
 				return fail(ExitError, "listen", "cannot listen on %s:%d: %v", bind, port, err)
 			}
-			// What a client on the network types: the addresses this machine
-			// has on the listener. --allow-host is beside them, not instead.
-			own := web.OwnAddresses(l)
 			// A log that cannot be opened costs the record, not the page: the
 			// command warns and serves on, writing what it would have logged
 			// to stderr as it did before there was a log.
@@ -275,15 +272,8 @@ Stop it with Ctrl-C.`,
 			}
 			url := "http://" + net.JoinHostPort(openHost(l), portOf) + "/"
 			fmt.Fprintf(cmd.OutOrStdout(), "jaira web: %s  (Ctrl-C to stop)\n", url)
-			// One line each, so any of them is one to copy.
-			for _, a := range own {
-				fmt.Fprintf(cmd.OutOrStdout(), "jaira web: on another machine: http://%s/  (read only)\n", net.JoinHostPort(a, portOf))
-			}
-			if len(own) == 0 && !web.LoopbackHost(bind) {
-				fmt.Fprintf(cmd.OutOrStdout(), "jaira web: this machine has no address on a network, so nothing reaches the page from another one\n")
-			}
-			if allowHost != "" {
-				fmt.Fprintf(cmd.OutOrStdout(), "jaira web: also answers requests for %s, read only; what waits for you: /waiting; a registered device decides and writes there too, when a proxy in front serves the page over https: jaira web device add\n", allowHost)
+			for _, line := range webStartup(l, portOf, allowHost) {
+				fmt.Fprintln(cmd.OutOrStdout(), line)
 			}
 			if logPath != "" {
 				fmt.Fprintf(cmd.OutOrStdout(), "jaira web: log %s\n", logPath)
@@ -339,6 +329,30 @@ func webServer(h http.Handler, logger *log.Logger) *http.Server {
 		IdleTimeout:       60 * time.Second,
 		ErrorLog:          logger,
 	}
+}
+
+// webStartup are the lines the command prints when it starts, beside the
+// address of the page itself: where another machine reaches it, and what a
+// proxy in front of it may do.
+func webStartup(l net.Listener, portOf, allowHost string) []string {
+	own := web.OwnAddresses(l)
+	lines := make([]string, 0, len(own)+3)
+	// One line each, so any of them is one to copy.
+	for _, a := range own {
+		lines = append(lines, fmt.Sprintf("jaira web: on another machine: http://%s/  (read only)", net.JoinHostPort(a, portOf)))
+	}
+	if len(own) == 0 && !web.LoopbackHost(l.Addr().String()) {
+		lines = append(lines, "jaira web: this machine has no address on a network, so nothing reaches the page from another one")
+	}
+	if allowHost != "" {
+		lines = append(lines, fmt.Sprintf("jaira web: also answers requests for %s, read only; what waits for you: /waiting", allowHost))
+		// A proxy in front reaches the page on loopback, so a registered
+		// device decides there only when the listener answers there.
+		if web.LoopbackHost(openHost(l)) {
+			lines = append(lines, "jaira web: a registered device decides and writes there too, when a proxy in front serves the page over https: jaira web device add")
+		}
+	}
+	return lines
 }
 
 // linkLocal says whether the address is one only the link it belongs to

@@ -400,7 +400,8 @@ func errText(err error) string {
 
 // Handler returns the routes of the JSON API under /api/.
 //
-// Every request must name a loopback host. Binding to 127.0.0.1 keeps other
+// Every request must name a host the page answers: a loopback one, the
+// address it was made to, or AllowHost. Binding to 127.0.0.1 keeps other
 // machines out, but not a web page in the same browser: through DNS
 // rebinding a foreign site can reach a port on loopback under its own host
 // name. Checking Host refuses that, and checking Origin on writes refuses a
@@ -586,8 +587,8 @@ func ownAddress(r *http.Request) bool {
 // sameAddress says whether two hosts are one address: an IPv6 address may be
 // written out in full and in either case, and a name may carry a trailing dot.
 func sameAddress(a, b string) bool {
-	a = strings.TrimSuffix(a, ".")
-	b = strings.TrimSuffix(b, ".")
+	a = strings.TrimSuffix(strings.Trim(a, "[]"), ".")
+	b = strings.TrimSuffix(strings.Trim(b, "[]"), ".")
 	if ip := net.ParseIP(a); ip != nil {
 		other := net.ParseIP(b)
 		return other != nil && ip.Equal(other)
@@ -614,7 +615,7 @@ var hostNameRe = regexp.MustCompile(`^(?i)[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-
 // reaches: the guard answers those, and the command uses the same rule to say
 // whether the address it listens on is one only this machine reaches.
 func LoopbackHost(hostport string) bool {
-	host := hostOf(hostport)
+	host := strings.TrimSuffix(hostOf(hostport), ".")
 	if strings.EqualFold(host, "localhost") {
 		return true
 	}
