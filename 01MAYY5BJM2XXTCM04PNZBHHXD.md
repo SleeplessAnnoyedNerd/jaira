@@ -38,7 +38,7 @@ commits:
   - aa70b1007
   - c1fed467a
 created-at: 2026-12-28T18:21:19Z
-updated-at: 2026-12-29T08:49:02Z
+updated-at: 2026-12-29T08:49:04Z
 claimed-by: CPSEGJ-1809251
 claimed-at: 2026-12-28T18:21:28Z
 updated-by: Dietmar Schinnerl
@@ -160,3 +160,4 @@ Also fixed in docs/COMMANDS.md: the new sentence used a hyphen where the row use
 - pre-existing, left alone: the phone state goes to every account of the machine, where the messages beside it use samePerson and go to the owner alone (blame 061a8fb4af). That predates this ticket and is out of its scope.
 - **2026-12-29 08:43 · Dietmar Schinnerl** — review: done at e55280a0f
 - **2026-12-29 08:49 · Dietmar Schinnerl** — review: done at c1fed467a
+- **2026-12-29 08:49 · Dietmar Schinnerl** — review: round 1 findings repaired in c1fed467a - the blocker (openHost printed 127.0.0.1 for every loopback bind, so --bind 127.0.0.2 and --bind ::1 opened a browser to an address where no page listens), the startup line's promise of a device in the plain-http mode, and the release note's missing read-only sentence; the limit of round 1 (a local forwarder makes a client on the network a local peer) stands
