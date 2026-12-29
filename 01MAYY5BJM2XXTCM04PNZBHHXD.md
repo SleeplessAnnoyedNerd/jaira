@@ -1,7 +1,7 @@
 ---
 id: 01MAYY5BJM2XXTCM04PNZBHHXD
 title: "jaira web: bind the page to an address of its own, so the internal LAN can read the board"
-status: signoff
+status: in-progress
 ready: true
 creator: Dietmar Schinnerl
 assignee: Dietmar Schinnerl
@@ -51,9 +51,9 @@ review-summary: |-
   The cut and what it leaves: a name is taken as it is written now, so --allow-host 255.255.255.255 is accepted and printed as the address another machine is to type - the price the cut commit states. Two texts still describe the wider rule that was cut: the release note and docs/COMMANDS.md promise that a name no client can reach is refused, and after the cut only a loopback name and the wildcard are.
 
   Definition of done: items 1, 2, 3, 4, 5, 7 and 8 hold on the code as it ships; item 6 (seen by a person) is open and is a step of the review-check. Item 1 holds again - in the first round the words never failed, the code did.
-round: 3
-back-from: review
-back-by: lane
+round: 4
+back-from: signoff
+back-by: person
 back-count: 1
 review-gaps: |-
   note: edge: fix-now: core/release/notes/ZBHHXD.md:2 and docs/COMMANDS.md:58 - both still promise that a name no client can reach is refused, and after the cut of 2026-12-29 only a loopback name and the wildcard address are: --allow-host 255.255.255.255 (or 00.0.0.0, 224.0.0.1) is accepted and the command prints "on another machine: http://255.255.255.255:<port>", an address no machine can open - measured on the binary built from the branch end, and the hunt of 2026-12-29 11:25 named this promise in the same two places - narrow both sentences to the rule that ships (a loopback name or the wildcard address 0.0.0.0); the code stays as the person decided
