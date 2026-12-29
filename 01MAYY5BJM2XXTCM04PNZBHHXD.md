@@ -33,7 +33,7 @@ related: []
 commits:
   - bec287439
 created-at: 2026-12-28T18:21:19Z
-updated-at: 2026-12-29T14:55:58Z
+updated-at: 2026-12-29T14:56:03Z
 claimed-by: CPSEGJ-1809251
 claimed-at: 2026-12-28T18:21:28Z
 updated-by: Dietmar Schinnerl
@@ -90,7 +90,7 @@ given-back: 0 before round 3
 - [x] jaira web --bind 0.0.0.0 needs no --allow-host, and prints every address this machine has on the listener as one to type on the other machine, so nothing is printed that does not answer
   proof: core/web/web.go OwnAddresses; core/web/web_test.go TestOwnAddresses; measured: --bind 0.0.0.0 with no --allow-host prints seven 'on another machine' lines, one per address this machine has, the IPv6 tailscale one among them and answering 200; a loopback bind prints none; --bind 192.168.0.58, an address this machine does not have, is refused by the listen itself with exit 1
 - [x] A test shows the listener takes the address it is given, and that the allow-host path still reads and refuses the write.
-  proof: core/web/web_test.go TestListenTakesTheAddressItIsGiven, TestAListenerOnEveryInterfaceAnswersFromTheNetwork, TestAllowHostReadsAndNeverWrites, TestARequestFromTheNetworkIsNotThisMachine
+  proof: core/web/web_test.go TestListenTakesTheAddressItIsGiven, TestAListenerOnEveryInterfaceAnswersFromTheNetwork, TestAllowHostReadsAndNeverWrites, TestTheMachinesOwnAddressesReadAndNeverWrite, TestAnOwnAddressIsReadWhateverItsCase, TestOwnAddresses
 - [x] the tests that cover the change are green; a release note under core/release/notes/
   proof: go test ./core/web ./internal/cli green (core/web 0.46s, internal/cli 260s); go test ./internal/wintrap and ./core/role -run TestEveryInstalledFileIsAShippedVersion green; core/release/notes/ZBHHXD.md
 - [ ] seen by a person: the board opened from another machine on the LAN reads the tickets and epics, and its new-ticket form writes nothing
