@@ -35,7 +35,7 @@ commits:
   - 4a15ff09c
   - fb2611c34
 created-at: 2026-12-28T18:21:19Z
-updated-at: 2026-12-29T08:31:06Z
+updated-at: 2026-12-29T08:31:07Z
 claimed-by: CPSEGJ-1809251
 claimed-at: 2026-12-28T18:21:28Z
 updated-by: Dietmar Schinnerl
@@ -72,6 +72,7 @@ hunt-verdict: "round 1 at fb2611c34 found four: a network bind with a loopback -
 - [ ] seen by a person: the board opened from another machine on the LAN reads the tickets and epics, and its new-ticket form writes nothing
 - [x] a client from the network that claims a loopback host is refused, and a write from the network is refused whatever it claims
   proof: core/web/web.go local() and the guard (core/web/web.go:430); core/web/web_test.go TestARequestFromTheNetworkIsNotThisMachine; from a container on the docker bridge: Host: 127.0.0.1 -> 403, Host: <allowed> -> 200 read and 403 write
+- [ ] a client on the network reads the board and nothing else: no name, no messages, no phone state, no write
 
 ## Options
 
