@@ -38,7 +38,7 @@ commits:
   - aa70b1007
   - c1fed467a
 created-at: 2026-12-28T18:21:19Z
-updated-at: 2026-12-29T09:24:14Z
+updated-at: 2026-12-29T09:24:22Z
 claimed-by: CPSEGJ-1809251
 claimed-at: 2026-12-28T18:21:28Z
 updated-by: Dietmar Schinnerl
@@ -174,3 +174,4 @@ Also fixed in docs/COMMANDS.md: the new sentence used a hyphen where the row use
 - blocker: the command decided from the spelling whether the bind is on the network and which address to open, while net.Listen resolves the name. "--bind ip6-localhost --allow-host 192.168.0.196" listened on [::1] only but printed http://192.168.0.196:<port>/, where nothing listens; "--bind [127.0.0.1]" served 200 on 127.0.0.1 but printed http://:<port>/, because the brackets were not trimmed; "--bind [::1]" failed to listen at all. The command now takes the address from the listener - l.Addr() - and decides from it: the page is on the network when the listener is not on loopback, the address to open is the one the listener is on, and the brackets an address may carry are trimmed before it is used.
 - the "an --allow-host must be an address a client types" check knew one spelling of the wildcard: 00.0.0.0 and 0.0.0.00 passed it, and the command printed an address that names the client own loopback. The wildcard is now known in every spelling (wildcardName), and the check runs before the listener, so it is a usage error and not a port error.
 - the release note said the command opens the page on the --bind address; it opens the one the listener took. The note says so now.
+- **2026-12-29 09:24 · Dietmar Schinnerl** — review: done at 693cf7d56
