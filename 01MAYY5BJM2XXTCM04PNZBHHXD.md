@@ -32,7 +32,7 @@ blocked-by: []
 related: []
 commits: []
 created-at: 2026-12-28T18:21:19Z
-updated-at: 2026-12-29T15:30:53Z
+updated-at: 2026-12-29T15:43:19Z
 claimed-by: CPSEGJ-1809251
 claimed-at: 2026-12-28T18:21:28Z
 updated-by: Dietmar Schinnerl
@@ -91,7 +91,7 @@ given-back: 0 before round 3
 - [x] A test shows the listener takes the address it is given, and that the allow-host path still reads and refuses the write.
   proof: core/web/web_test.go TestListenTakesTheAddressItIsGiven, TestAListenerOnEveryInterfaceAnswersFromTheNetwork, TestAllowHostReadsAndNeverWrites, TestTheMachinesOwnAddressesReadAndNeverWrite, TestAnOwnAddressIsReadWhateverItsCase, TestOwnAddresses, TestAClientFromTheNetworkReadsUnderAnOwnAddressAndNotUnderALoopbackOne; internal/cli/web_test.go TestOpenHostTurnsAnUnspecifiedAddressIntoLoopback, TestABindOnTheNetworkRefusesAnAllowHostItCannotUse
 - [x] the tests that cover the change are green; a release note under core/release/notes/
-  proof: go build ./..., go vet ./... and gofmt -l core/ internal/ cmd/ clean; go test ./core/web green (3.0s) and ./internal/cli green (338s); go test ./internal/wintrap and go test ./core/role -run TestEveryInstalledFileIsAShippedVersion green; the whole suite as CI runs it, scripts/test-shard.sh 0 1 -race -timeout 20m, 49 packages ok and no failure; core/release/notes/ZBHHXD.md rewritten to the three lines that ship
+  proof: go build ./..., go vet ./... and gofmt -l core/ internal/ cmd/ clean; go test ./core/web green and ./internal/cli green; go test ./internal/wintrap and go test ./core/role -run TestEveryInstalledFileIsAShippedVersion green; the whole suite as CI runs it, scripts/test-shard.sh 0 1 -race -timeout 20m, 49 packages ok and no failure; core/release/notes/ZBHHXD.md rewritten to the three lines that ship
 - [ ] seen by a person: the board opened from another machine on the LAN reads the tickets and epics, and its new-ticket form writes nothing
 - [x] a client from the network that claims a loopback host is refused, and a write from the network is refused whatever it claims
   proof: core/web/web.go local() and the guard (core/web/web.go:430); core/web/web_test.go TestARequestFromTheNetworkIsNotThisMachine; from a container on the docker bridge: Host: 127.0.0.1 -> 403, Host: <allowed> -> 200 read and 403 write
