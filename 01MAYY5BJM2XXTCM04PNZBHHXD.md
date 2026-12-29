@@ -32,7 +32,7 @@ blocked-by: []
 related: []
 commits: []
 created-at: 2026-12-28T18:21:19Z
-updated-at: 2026-12-29T16:17:39Z
+updated-at: 2026-12-29T16:35:28Z
 claimed-by: CPSEGJ-1809251
 claimed-at: 2026-12-28T18:21:28Z
 updated-by: Dietmar Schinnerl
@@ -40,7 +40,7 @@ outcome-what: "the page answers the addresses of this machine on the listener, a
 outcome-why: "the line the command printed was whatever --allow-host said, and --allow-host is not a statement about this machine"
 outcome-resolves: "a client on the internal LAN reads the board, read only, at an address that answers"
 executed-by: minimax-m3 high
-review-summary: "The shape was wrong: the guard answered a request whose Host named one of this machine's addresses, read off a list at start-up and carried through the hub and every project server to reach the guard. The connection already says which address it landed on - http.LocalAddrContextKey - so a client that reaches this machine by one of its addresses may name that one, and the list goes with Server.Addresses, Hub.Addresses and the parameter they were threaded through (five call sites, three of them tests). Stricter as well: a client that reaches this machine by 172.17.0.1 and names 192.168.0.196 is refused now, where the list answered it. And it removes the limit the review had noted, that the list was read once, so a DHCP that renews left the page answering under the old address until the command was started again."
+review-summary: "jaira web --bind <address> serves the page on that address instead of 127.0.0.1 alone, and --bind 0.0.0.0 serves it on every interface. The guard answers a request that names the address the connection was made to, beside the loopback rule and --allow-host, so a client on the network reads the board and writes nothing: a write needs a peer on this machine and a host that is an address of this machine, and a proxy in front passes a write on under the name it serves, which is not such an address. The command prints the addresses this machine has on the listener, one per network it is on, so nothing it prints fails to answer; --allow-host goes back to what it was for, the name a private proxy on this machine passes on, and the phone keeps its single origin there."
 round: 4
 back-from: signoff
 back-by: person
