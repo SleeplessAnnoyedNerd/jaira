@@ -32,7 +32,7 @@ blocked-by: []
 related: []
 commits: []
 created-at: 2026-12-28T18:21:19Z
-updated-at: 2026-12-29T15:56:45Z
+updated-at: 2026-12-29T15:56:50Z
 claimed-by: CPSEGJ-1809251
 claimed-at: 2026-12-28T18:21:28Z
 updated-by: Dietmar Schinnerl
@@ -40,16 +40,7 @@ outcome-what: "the page answers the addresses of this machine on the listener, a
 outcome-why: "the line the command printed was whatever --allow-host said, and --allow-host is not a statement about this machine"
 outcome-resolves: "a client on the internal LAN reads the board, read only, at an address that answers"
 executed-by: minimax-m3 high
-review-summary: |-
-  Full review of the branch end 688103afe: it is c1fed467a's code - the state the second round accepted - with one gofmt line in core/web/web_test.go added, and the six commits between (the spelling class and the listener-based decision) cut out again by the person on 2026-12-29.
-
-  What ships: jaira web listens on the address --bind names and the default stays 127.0.0.1; a bind on the network needs --allow-host, and the name must not be one only this machine reaches; the guard decides by the peer of the connection and not by the host the client names, so a request from the network that claims a loopback host is refused and nothing from there writes; a client on the network reads the board and nothing else - no name, no messages, no phone state, no write; the server has read, write and idle timeouts; the address printed is the one the listener is on; the startup line names the proxy that serves the page over https.
-
-  Measured with the binary built from the branch end: --bind 127.0.0.1, --bind 127.0.0.2, --bind ::1, --bind localhost and --bind 0.0.0.0 with a name each print an address that answers 200; a network bind without a name, a network bind with a loopback name, a name that is the wildcard and an empty --bind are refused with exit 2; the address printed for another machine is the name --allow-host gives.
-
-  The cut and what it leaves: a name is taken as it is written now, so --allow-host 255.255.255.255 is accepted and printed as the address another machine is to type - the price the cut commit states. Two texts still describe the wider rule that was cut: the release note and docs/COMMANDS.md promise that a name no client can reach is refused, and after the cut only a loopback name and the wildcard are.
-
-  Definition of done: items 1, 2, 3, 4, 5, 7 and 8 hold on the code as it ships; item 6 (seen by a person) is open and is a step of the review-check. Item 1 holds again - in the first round the words never failed, the code did.
+review-summary: "The shape was wrong: the guard answered a request whose Host named one of this machine's addresses, read off a list at start-up and carried through the hub and every project server to reach the guard. The connection already says which address it landed on - http.LocalAddrContextKey - so a client that reaches this machine by one of its addresses may name that one, and the list goes with Server.Addresses, Hub.Addresses and the parameter they were threaded through (five call sites, three of them tests). Stricter as well: a client that reaches this machine by 172.17.0.1 and names 192.168.0.196 is refused now, where the list answered it. And it removes the limit the review had noted, that the list was read once, so a DHCP that renews left the page answering under the old address until the command was started again."
 round: 4
 back-from: signoff
 back-by: person
