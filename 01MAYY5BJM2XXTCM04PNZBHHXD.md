@@ -41,7 +41,7 @@ commits:
   - ca83f3cab
   - 85d63f68a
 created-at: 2026-12-28T18:21:19Z
-updated-at: 2026-12-29T10:32:15Z
+updated-at: 2026-12-29T10:46:25Z
 claimed-by: CPSEGJ-1809251
 claimed-at: 2026-12-28T18:21:28Z
 updated-by: Dietmar Schinnerl
@@ -198,3 +198,4 @@ Left standing: with a taken port the command exits 1 "cannot listen" where it us
 - the release note second line had lost its subject and read as if the bind were refused; it names both flags now.
 - the wildcard rule moved into ParseAllowHost, where the other --allow-host checks are, and the shape-based check in the command is gone.
 Left standing: with a taken port the command exits 1 "cannot listen" where it used to exit 2 with the usage error - the refusals need the address the listener took, and the listener needs the port.
+- **2026-12-29 10:46 · Dietmar Schinnerl** — bughunt: change: core/web/web.go:545 - class: a name that differs from another only in a trailing dot is a different host: the allow-list trims the dot (core/web/web.go:521) and ParseAllowHost trims it (:527, :530), but the loopback test the new parse sits in does not, so a loopback host written with a trailing dot is a remote host to the guard; example: a request naming "Host: localhost.:7420" is answered 403 "jaira web answers only on 127.0.0.1" while "Host: localhost:7420" passes the guard, and from a container on the docker bridge "Host: localhost." is refused with that message while "Host: localhost" is refused with "this request does not come from this machine" - the resolver reads localhost. as 127.0.0.1 (getaddrinfo), so the peer rule at :436, which this ticket added, is skipped for it and the request is held to the allow-list instead; the trailing dot was not read as loopback before the ticket either (net.ParseIP refused it), so the parse this commit added is the one that has to learn it; ran: the binary built from HEAD (85d63f68a), curl with the Host header set in each spelling and a container on the docker bridge, the codes and the messages checked
