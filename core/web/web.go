@@ -289,7 +289,8 @@ type Server struct {
 	Refused func() []string
 	// AllowHost is one more host name GET requests may name, for a private
 	// proxy on this machine that passes the page on. It writes only what a
-	// phone signed. Empty: loopback only.
+	// phone signed. Empty: the loopback rule and the address a client
+	// reached the page by, and nothing else.
 	AllowHost string
 	// Phones are the phones that may decide under AllowHost; nil for none.
 	Phones *phone.Store
@@ -567,8 +568,7 @@ func proxied(r *http.Request) bool {
 }
 
 func (s *Server) allowedHost(hostport string) bool {
-	host := strings.TrimSuffix(hostOf(hostport), ".")
-	return s.AllowHost != "" && strings.EqualFold(host, s.AllowHost)
+	return s.AllowHost != "" && sameAddress(hostOf(hostport), s.AllowHost)
 }
 
 // ownAddress says whether the host the client names is the address this
