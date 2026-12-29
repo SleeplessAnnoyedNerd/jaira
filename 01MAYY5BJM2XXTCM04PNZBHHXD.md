@@ -35,7 +35,7 @@ commits:
   - 4a15ff09c
   - fb2611c34
 created-at: 2026-12-28T18:21:19Z
-updated-at: 2026-12-29T07:39:12Z
+updated-at: 2026-12-29T07:53:35Z
 claimed-by: CPSEGJ-1809251
 claimed-at: 2026-12-28T18:21:28Z
 updated-by: Dietmar Schinnerl
@@ -108,3 +108,4 @@ Proved from a container on the docker bridge, a peer that is another machine: a 
 - internal/cli/web.go --bind <a specific address> without --allow-host prints and opens a page the guard refuses: the page answers only the host --allow-host names, and the loopback address is not bound any more. Two ways out, and the choice is the user's: let the bound address be the answered host, or refuse the combination and keep the board private until a host is named.
 Also fixed in docs/COMMANDS.md: the new sentence used a hyphen where the row uses an em dash.
 - **2026-12-29 07:31 · Dietmar Schinnerl** — critique round 2: the code has nothing left to say - the dead peer check is gone (core/web/web.go:436 is the one rule), the two usage errors sit beside the flag reading in internal/cli/web.go where --allow-host is checked, and the em dash is fixed. What the repair left behind is on the ticket itself: definition of done items 1 and 3 still promise the behaviour before the decision - "--bind <address> listens on that address" and "--bind 0.0.0.0 without --allow-host says at startup that it answers only requests naming a loopback host" - and both are ticked while the refusal in internal/cli/web.go answers them with a usage error. Reword the two items to the behaviour that was decided; the code stays as it is.
+- **2026-12-29 07:53 · Dietmar Schinnerl** — bughunt: change: internal/cli/web.go:218 - class: a flag combination the command accepts although its two values contradict each other: a bind on the network together with an --allow-host that names a loopback address, so the page listens on every interface, answers no request that comes from the network, and prints an address no other machine can open; example: jaira web --bind 0.0.0.0 --allow-host 127.0.0.1 prints on another machine: http://127.0.0.1:7422, and from a container on the docker bridge both Host: 127.0.0.1 and Host: 192.168.0.196 answer 403; the same with --bind 192.168.0.196; ran: the binary built from HEAD, probed from a container on the docker bridge
