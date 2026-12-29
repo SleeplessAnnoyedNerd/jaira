@@ -1,7 +1,7 @@
 ---
 id: 01MAYY5BJM2XXTCM04PNZBHHXD
 title: "jaira web: bind the page to an address of its own, so the internal LAN can read the board"
-status: critique
+status: in-progress
 ready: true
 creator: Dietmar Schinnerl
 assignee: Dietmar Schinnerl
@@ -45,6 +45,10 @@ review-summary: |-
   core/web/web.go:457 the new `if !local(r)` write check can never fire - the check at :436 already refuses every request that names a loopback host whose peer is not local, and a write that names a non-loopback host returns at :446, so at :457 the host always names loopback and the peer is always local: delete the branch and leave :436 as the one peer rule
   internal/cli/web.go:242 `--bind <a specific address>` without `--allow-host` prints and opens a page the guard refuses - the page answers only the host `--allow-host` names (core/web/web.go:441), so the printed address answers 403 and the loopback address is not bound any more: either let the bound address be the answered host, or refuse the combination where the flags are checked at :207
   internal/cli/web.go:218 an empty `--bind` is not refused - net.Listen on an empty host listens on every interface, so an empty value opens the socket to the whole network and prints an address that cannot be opened: check the flag where --allow-host is checked at :207 and fail with a usage error
+round: 2
+back-from: critique
+back-by: lane
+back-count: 1
 ---
 
 # jaira web: bind the page to an address of its own, so the internal LAN can read the board
