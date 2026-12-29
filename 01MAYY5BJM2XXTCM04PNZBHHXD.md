@@ -32,7 +32,7 @@ blocked-by: []
 related: []
 commits: []
 created-at: 2026-12-28T18:21:19Z
-updated-at: 2026-12-29T15:43:25Z
+updated-at: 2026-12-29T15:43:37Z
 claimed-by: CPSEGJ-1809251
 claimed-at: 2026-12-28T18:21:28Z
 updated-by: Dietmar Schinnerl
@@ -254,3 +254,6 @@ Said differently rather than changed. The definition of done said a client on th
 A limit that stands: the addresses are read once, when the command starts. A tailscale that reconnects or a DHCP that renews leaves the page answering under the old list until the command is started again.
 
 The question the agent was on when it stopped - whether the IPv6 address answers on a 0.0.0.0 listener - is answered by measurement: bindv6only is 0 here, Go opens the wildcard as a socket of both families, and a dial to the IPv4 and to the IPv6 address of this machine both succeed on it.
+- **2026-12-29 15:43 · Dietmar Schinnerl** — One piece of this was neither in the review nor found by it, and it was the person's own complaint: the rule that refused a write keyed on the host naming loopback. So the person at the keyboard could not work through the page at an address of their own machine - jaira web --bind 192.168.0.196 gave them a page they could look at and not work with, and the same URL was printed twice with contradictory notes.
+
+A write now keys on the peer of the connection, which is what "this machine" means, and the origin of a write says the same: a browser sends one on every post, and it names the address the page is at, so an origin naming an address of this machine is allowed and one naming another site is not. Measured on the built binary: the same post with the origin of the page reaches the handler (404, the ticket B is not on this board), the same post with the origin of another site answers 403 "cross-origin write refused", and from the container on the docker bridge a write is still refused under an own address, with and without an origin.
