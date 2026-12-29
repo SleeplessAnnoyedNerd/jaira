@@ -38,7 +38,7 @@ commits:
   - aa70b1007
   - c1fed467a
 created-at: 2026-12-28T18:21:19Z
-updated-at: 2026-12-29T08:48:53Z
+updated-at: 2026-12-29T08:48:54Z
 claimed-by: CPSEGJ-1809251
 claimed-at: 2026-12-28T18:21:28Z
 updated-by: Dietmar Schinnerl
@@ -69,11 +69,12 @@ review-verdict: "accept: the three findings of the first round are repaired and 
 review-round: 3
 review-verdict-gaps: "note: limit: the peer of the connection decides what \"this machine\" means (core/web/web.go:481), so a forwarder on this machine that rewrites the Host to a loopback host and adds no forwarding header makes a client on the network a local peer and the write path open - the read-only promise holds for the address the command prints, not for a proxy in front of it"
 review-check: |-
-  1. cd ~/Documents/Work/Projects/VolaTec/jaira && go run ./cmd/jaira web --no-open --bind 0.0.0.0 --allow-host 192.168.1.10 - it prints "jaira web: on another machine: http://192.168.1.10:<port>"; note the port
+  1. cd ~/Documents/Work/Projects/VolaTec/jaira && go run ./cmd/jaira web --no-open --bind 0.0.0.0 --allow-host 192.168.1.10 - it prints "jaira web: on another machine: http://192.168.1.10:<port>"; note the port (192.168.1.10 stands for the address of this machine on the LAN)
   2. on another machine of the LAN, open that address in a browser - the board shows the project's tickets and epics
   3. on the same page, fill in "New ticket" and send it - the page refuses it because the address only reads, and jaira list in the folder of step 1 shows no new ticket
   4. on the other machine, curl -H "Host: 127.0.0.1" http://192.168.1.10:<port>/api/projects - the answer is 403 with "this request does not come from this machine"
-  5. cd ~/Documents/Work/Projects/VolaTec/jaira && go test ./core/web -run 'TestARequestFromTheNetworkIsNotThisMachine|TestListenTakesTheAddressItIsGiven|TestThePhoneStateGoesOnlyToThisMachine' - ok
+  5. cd ~/Documents/Work/Projects/VolaTec/jaira && go run ./cmd/jaira web --no-open --bind 127.0.0.2 - it prints http://127.0.0.2:<port>/ and curl on that address answers 200, the address printed being the one the listener is on
+  6. cd ~/Documents/Work/Projects/VolaTec/jaira && go test ./core/web -run 'TestARequestFromTheNetworkIsNotThisMachine|TestListenTakesTheAddressItIsGiven|TestThePhoneStateGoesOnlyToThisMachine' - ok
 ---
 
 # jaira web: bind the page to an address of its own, so the internal LAN can read the board
