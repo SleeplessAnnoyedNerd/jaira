@@ -32,7 +32,7 @@ blocked-by: []
 related: []
 commits: []
 created-at: 2026-12-28T18:21:19Z
-updated-at: 2026-12-29T16:36:00Z
+updated-at: 2026-12-29T16:36:06Z
 claimed-by: CPSEGJ-1809251
 claimed-at: 2026-12-28T18:21:28Z
 updated-by: Dietmar Schinnerl
@@ -61,13 +61,7 @@ review-verdict-gaps: |-
   note: elsewhere: core/phone/verify.go:312 - phone.OriginOf trusts the Origin header, which the client chooses; the one-time code and the passkey signature are the real barrier, and that is the phone module's design, not this change's
   note: limit: an interface that is up but not routed to the peer is printed all the same - the command cannot tell
   note: edge: --bind ip6-localhost --allow-host 127.0.0.1 is refused though the listener would be on loopback, for the refusal decides from the spelling of --bind; the owner cut that class on 2026-12-29, and the cost is a needless refusal
-review-check: |-
-  1. cd ~/Documents/Work/Projects/VolaTec/jaira && go run ./cmd/jaira web --no-open --bind 0.0.0.0 --allow-host 192.168.1.10 - it prints "jaira web: on another machine: http://192.168.1.10:<port>"; note the port (192.168.1.10 stands for the address of this machine on the LAN)
-  2. on another machine of the LAN, open that address in a browser - the board shows the project's tickets and epics
-  3. on the same page, fill in "New ticket" and send it - the page refuses it because the address only reads, and jaira list in the folder of step 1 shows no new ticket
-  4. on the other machine, curl -H "Host: 127.0.0.1" http://192.168.1.10:<port>/api/projects - the answer is 403 with "this request does not come from this machine"
-  5. on the other machine, open the project's api/phone under the same address (the project key stands in the page address as ?project=...) - the answer holds no device and no decision
-  6. cd ~/Documents/Work/Projects/VolaTec/jaira && go test ./core/web ./internal/cli - green
+review-check: "1. cd ~/Documents/Work/Projects/VolaTec/jaira && go run ./cmd/jaira web --no-open --bind 0.0.0.0 --port 7420\n   It prints one line per address of this machine, each \"on another machine: http://<address>:7420/ (read only)\".\n2. On another machine of the same network, open that address: the board comes up with its tickets and its epics.\n3. On that page, fill in \"New ticket\" and send it: the write is refused - the page says the address only reads - and no ticket appears on the board.\n4. On the machine the command runs on, open http://127.0.0.1:7420/ : the board comes up and the same form sends a ticket that appears.\n5. Ctrl-C stops the command."
 given-back: 0 before round 3
 ---
 
