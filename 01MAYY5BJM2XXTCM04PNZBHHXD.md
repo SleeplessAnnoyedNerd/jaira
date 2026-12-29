@@ -38,7 +38,7 @@ commits:
   - aa70b1007
   - c1fed467a
 created-at: 2026-12-28T18:21:19Z
-updated-at: 2026-12-29T09:24:12Z
+updated-at: 2026-12-29T09:24:14Z
 claimed-by: CPSEGJ-1809251
 claimed-at: 2026-12-28T18:21:28Z
 updated-by: Dietmar Schinnerl
@@ -77,7 +77,7 @@ review-check: |-
   2. on another machine of the LAN, open that address in a browser - the board shows the project's tickets and epics
   3. on the same page, fill in "New ticket" and send it - the page refuses it because the address only reads, and jaira list in the folder of step 1 shows no new ticket
   4. on the other machine, curl -H "Host: 127.0.0.1" http://192.168.1.10:<port>/api/projects - the answer is 403 with "this request does not come from this machine"
-  5. cd ~/Documents/Work/Projects/VolaTec/jaira && go run ./cmd/jaira web --no-open --bind 127.0.0.2 - it prints http://127.0.0.2:<port>/ and curl on that address answers 200, the address printed being the one the listener is on
+  5. cd ~/Documents/Work/Projects/VolaTec/jaira && go run ./cmd/jaira web --no-open --bind 0.0.0.0 - it refuses with "--bind 0.0.0.0 needs --allow-host <name>" and exits 2
   6. cd ~/Documents/Work/Projects/VolaTec/jaira && go test ./core/web -run 'TestARequestFromTheNetworkIsNotThisMachine|TestListenTakesTheAddressItIsGiven|TestThePhoneStateGoesOnlyToThisMachine' - ok
 ---
 
