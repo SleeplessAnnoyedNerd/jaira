@@ -1,7 +1,7 @@
 ---
 id: 01MAYY5BJM2XXTCM04PNZBHHXD
 title: "jaira web: bind the page to an address of its own, so the internal LAN can read the board"
-status: review
+status: signoff
 ready: true
 creator: Dietmar Schinnerl
 assignee: Dietmar Schinnerl
@@ -32,7 +32,7 @@ blocked-by: []
 related: []
 commits: []
 created-at: 2026-12-28T18:21:19Z
-updated-at: 2026-12-29T17:24:32Z
+updated-at: 2026-12-29T17:24:33Z
 claimed-by: CPSEGJ-1809251
 claimed-at: 2026-12-28T18:21:28Z
 updated-by: Dietmar Schinnerl
@@ -62,7 +62,7 @@ review-verdict-gaps: |-
   note: limit: an interface that is up but not routed to the peer is printed all the same - the command cannot tell
   note: edge: --bind ip6-localhost --allow-host 127.0.0.1 is refused though the listener would be on loopback, for the refusal decides from the spelling of --bind; the owner cut that class on 2026-12-29, and the cost is a needless refusal
 review-check: "1. cd ~/Documents/Work/Projects/VolaTec/jaira && go run ./cmd/jaira web --no-open --bind 0.0.0.0 --port 7420\n   It prints one line per address of this machine, each \"on another machine: http://<address>:7420/ (read only)\".\n2. On another machine of the same network, open that address: the board comes up with its tickets and its epics.\n3. On that page, fill in \"New ticket\" and send it: the write is refused - the page says the address only reads - and no ticket appears on the board.\n4. On the machine the command runs on, open http://127.0.0.1:7420/ : the board comes up and the same form sends a ticket that appears.\n5. Ctrl-C stops the command."
-given-back: 0 before round 3
+given-back: 0 before round 4
 question: ""
 ---
 
