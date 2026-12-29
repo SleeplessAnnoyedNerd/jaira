@@ -36,7 +36,7 @@ commits:
   - fb2611c34
   - e55280a0f
 created-at: 2026-12-28T18:21:19Z
-updated-at: 2026-12-29T08:31:45Z
+updated-at: 2026-12-29T08:43:14Z
 claimed-by: CPSEGJ-1809251
 claimed-at: 2026-12-28T18:21:28Z
 updated-by: Dietmar Schinnerl
@@ -45,8 +45,13 @@ outcome-why: the board could not be reached from another machine at all
 outcome-resolves: "a client on the internal LAN can read the board, read only"
 executed-by: minimax-m3 high
 review-summary: |-
-  .jaira/tickets/01MAYY5BJM2XXTCM04PNZBHHXD-jaira-web-bind-the-page-to-an-address-of-its-own.md definition of done item 1 is ticked but no longer true: it says "jaira web --bind <address> listens on that address", and the refusal in internal/cli/web.go answers a bare --bind with a usage error - reword it to "jaira web --bind <address> --allow-host <name> listens on that address and answers that name; the default stays 127.0.0.1, and the address printed is one a browser can open (not 0.0.0.0)"
-  .jaira/tickets/01MAYY5BJM2XXTCM04PNZBHHXD-jaira-web-bind-the-page-to-an-address-of-its-own.md definition of done item 3 is ticked but no longer true: it says "--bind 0.0.0.0 without --allow-host says at startup that it answers only requests naming a loopback host", and that startup line is gone with the refusal - reword it to "jaira web --bind 0.0.0.0 without --allow-host is refused with a usage error; with it, it says what to type on the other machine"
+  jaira web can now listen on an address of its own: --bind says where, and the default stays 127.0.0.1. A bind on the network needs --allow-host; the page then answers requests naming that host for reading only - every write from there is refused, and over plain http no device can sign there either.
+
+  The hole the bind opens is closed in the guard. A host name is the client's to choose, so the peer of the connection decides now whether a request came from this machine (local() in core/web/web.go): a request from the network that names a loopback host is refused, and a request that names the allowed host reads and nothing else - no name, no messages, no phone state (GET /api/phone answers a local connection only), no write.
+
+  Around that: the address the command opens is one the page answers, the flag combinations that contradict each other are usage errors, the server got read, write and idle timeouts so a client from the network cannot hold a connection open, "localhost" is compared case-insensitively, and the release note and docs/COMMANDS.md tell the reader what changed.
+
+  Read whole: core/web/web.go, messages.go, phone.go, hub.go, write.go, waiting.go, internal/cli/web.go and the tests they carry; the whole branch, including the two commits the ticket does not name - 8fc2016ce regenerates the board files and carries no source, aa70b1007 and e55280a0f carry the two bug hunts' repairs. Left alone, standing on the note of 2026-12-29 08:19: the phone state still goes to every account of this machine (core/web/phone.go:58, blame 061a8fb4af, before this ticket). Not checked: a rogue device registration - the one-time code is five random bytes with five tries - and a second Unix account on this machine.
 round: 2
 back-from: critique
 back-by: lane
