@@ -38,7 +38,7 @@ commits:
   - aa70b1007
   - c1fed467a
 created-at: 2026-12-28T18:21:19Z
-updated-at: 2026-12-29T09:15:08Z
+updated-at: 2026-12-29T09:24:10Z
 claimed-by: CPSEGJ-1809251
 claimed-at: 2026-12-28T18:21:28Z
 updated-by: Dietmar Schinnerl
@@ -47,17 +47,17 @@ outcome-why: the board could not be reached from another machine at all
 outcome-resolves: "a client on the internal LAN can read the board, read only"
 executed-by: minimax-m3 high
 review-summary: |-
-  Delta review from e55280a0f, the commit the first round ended on: c1fed467a repairs the three findings of that round and ships nothing else.
+  Delta review from c1fed467a, the commit the second round ended on: 693cf7d56 is the third bug hunt's repair. It changes the command's address handling and nothing else; the guard, the peer rule and the rest of the branch are untouched and were read whole in the first round.
 
-  The blocker: openHost (internal/cli/web.go:325) returns the address the listener is on when it is a loopback one - 127.0.0.2 stays 127.0.0.2, ::1 stays ::1 - and 127.0.0.1 only for "localhost" and for the wildcard. Measured with the binary built from HEAD: --bind 127.0.0.1, --bind 127.0.0.2, --bind ::1, --bind localhost, --bind 0.0.0.0 and --bind :: each print an address that answers 200, where before --bind 127.0.0.2 and --bind ::1 printed one that refused the connection.
+  What it does: the command no longer decides from the spelling of --bind whether the bind is on the network, and no longer derives the address to open from the spelling either - it takes both from the listener (l.Addr()). The brackets an address may carry are trimmed before it is used, so --bind [::1] listens where it says. The wildcard check knows every spelling now (00.0.0.0 as well as 0.0.0.0) and runs before the listener. The release note's third line says that the command opens the page here on loopback and prints the address another machine is to type.
 
-  The startup line (internal/cli/web.go:261) names the condition instead of promising: "a registered device decides and writes there too, when a proxy in front serves the page over https: jaira web device add". The plain-http page the bind adds promises no device, and the sentence holds where it applies - a proxy that serves the allow-host name over https gives the Origin the guard wants (core/web/web.go:451) and the passkey is bound to that name.
+  It holds up. Measured with the binary built from HEAD: --bind 127.0.0.1, --bind 127.0.0.2, --bind ::1, --bind [::1], --bind localhost, --bind 0.0.0.0, --bind :: and --bind <the address of this machine on the LAN> each print an address that answers 200, and the refusals answer exit 2 with the messages of before: a bind on the network without --allow-host, a bind on the network with a loopback --allow-host, an --allow-host that no client types, and an empty --bind.
 
-  The release note (core/release/notes/ZBHHXD.md) says in its first line that a client on the network reads the board and writes nothing. Three lines, one change each, none wrapped.
+  Nothing of the second round is broken: the address printed is still the one the listener is on, the startup line still names the proxy in front, and the release note still says that a client on the network reads the board and writes nothing. Definition-of-done item 1 holds again - in the first round the words did not fail, the code did.
 
-  The guard, the peer rule and the rest of the branch are untouched by this commit; they were read whole in the first round and I did not read them again. Left alone, standing on the note of 2026-12-29 08:19: the phone state still goes to every account of this machine (core/web/phone.go:58, blame 061a8fb4af, before this ticket).
+  Two things it leaves: a refused command now writes the board into the project list before it refuses, and the refusal of an --allow-host that no client types now stands without --bind as well, which the release note still ties to --bind.
 
-  Tests: go test ./core/web (uncached) and go test ./internal/cli -run 'Web|Listen|OpenHost|Bind|Connection|AllowHost|Phone' green, go test ./internal/wintrap and go test ./core/role -run '^TestEveryInstalledFileIsAShippedVersion$' green.
+  Tests: go test ./core/web (uncached) and go test ./internal/cli -run 'Web|Listen|OpenHost|Bind|Connection|AllowHost|Phone|Wildcard' green, go test ./internal/wintrap and go test ./core/role -run '^TestEveryInstalledFileIsAShippedVersion$' green.
 round: 3
 back-from: review
 back-by: lane
