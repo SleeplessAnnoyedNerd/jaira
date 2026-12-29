@@ -32,7 +32,7 @@ blocked-by: []
 related: []
 commits: []
 created-at: 2026-12-28T18:21:19Z
-updated-at: 2026-12-29T15:57:00Z
+updated-at: 2026-12-29T16:01:19Z
 claimed-by: CPSEGJ-1809251
 claimed-at: 2026-12-28T18:21:28Z
 updated-by: Dietmar Schinnerl
@@ -253,3 +253,10 @@ A write now keys on the peer of the connection, which is what "this machine" mea
 http.LocalAddrContextKey says which address the connection was made to. A client that reaches this machine by one of its addresses may name that one and no other, so the list goes: with Server.Addresses gone and Hub.Addresses gone and the parameter gone, the guard reads the address the request landed on. That is also stricter - a client that reaches this machine by 172.17.0.1 and names 192.168.0.196 is refused now, where the list answered it - and it removes the limit the review had noted, that the list was read once and a DHCP that renews left the page answering under the old address until the command was started again.
 
 Done in the commit refactor(ZBHHXD): the page answers the address the client reached, not a list of them. The command still prints the addresses, for a person on another machine to type; that is what OwnAddresses is for now, and it is the only caller of it.
+- **2026-12-29 16:01 · Dietmar Schinnerl** — The review of the reworked rule by an agent with fresh context found a blocker in the rule the critique brought about, and it was right.
+
+A write was allowed when the peer of the connection was this machine. A proxy in front on this machine has a local peer. ssh -L and socat set no forwarding header of their own, so the only barrier left was one the proxy did not put up, and a write through a proxy was refused before this branch, because the host it named was not loopback. Measured with a plain TCP forwarder on this machine and a request from the docker bridge: before, the write went through; now it answers 403, with and without a forwarding header of its own.
+
+Both halves are needed, and the fix says so: the peer says the request came from this machine, and the host it names has to be an address this machine answers on - the name a proxy serves is not an address of this machine - so that the name does not carry a write through.
+
+The same review found: an address is compared as an address and not as text, so an IPv6 address written out in full and a name with a trailing dot are the same address; an address is printed only when its interface has a carrier, a specific bind included; the command now says so when this machine has no address on a network at all; the guard's comment said a guarantee it did not give; and the docs, the help and the release note said "listens only on loopback" where that is no longer true. All fixed, and the main allow-host test now makes the connection a proxy makes, so that it exercises the way the server really answers.
