@@ -41,7 +41,7 @@ commits:
   - ca83f3cab
   - 85d63f68a
 created-at: 2026-12-28T18:21:19Z
-updated-at: 2026-12-29T11:13:22Z
+updated-at: 2026-12-29T11:25:48Z
 claimed-by: CPSEGJ-1809251
 claimed-at: 2026-12-28T18:21:28Z
 updated-by: Dietmar Schinnerl
@@ -214,3 +214,4 @@ Round 5 repairs hold: every numeric spelling of a loopback address is refused, a
 - blocker: the refusal of an --allow-host no client can reach still missed names written like an address but no address: "--bind 0.0.0.0 --allow-host 1.2.3.4.5" started and printed an address no resolver reads. A name written like an address is an address or nothing - no resolver has a host name of digits and dots - so such a name that no resolver reads is refused now.
 - the resolver branch of the new loopback check had no test; it has one now, and it skips where the machine does not know the name it asks about.
 Also: core/web/web_test.go was not gofmt -l clean since the first commit; it is now.
+- **2026-12-29 11:25 · Dietmar Schinnerl** — bughunt: change: blocker: internal/cli/web.go:237 (loopbackName) with core/web/web.go:560 (WildcardHost) - class: an --allow-host that names an address no client can open is still accepted, and the command prints it as the address another machine is to type; the refusal knows two address classes only - the wildcard (IsUnspecified, core/web/web.go:562) and loopback (IsLoopback) - while the broadcast address, the multicast range 224.0.0.0/4, the reserved range 240.0.0.0/4 and the whole "this network" range 0.0.0.0/8, of which only 0.0.0.0 itself is refused, name no destination at all; example: jaira web --no-open --bind 0.0.0.0 --allow-host 255.255.255.255 starts and prints "on another machine: http://255.255.255.255:40235", while from a container on the docker bridge that address answers "Network is unreachable" (curl on this machine: exit 7) and the same for 224.0.0.1, 0.0.0.1 and 240.0.0.1, although the page answers a request naming it (Host: 255.255.255.255 -> 404 from the handler, not 403), and --allow-host 8 is printed as http://8:38813 while getent reads 8 as 0.0.0.8, this network; the definition of done item 3 (it says what to type on the other machine) is false for this class, and docs/COMMANDS.md:58 and core/release/notes/ZBHHXD.md:2 promise that a name no client can reach is refused; ran: the binary built from HEAD (5d93aa04d), a container on the docker bridge and curl, the exit codes checked
