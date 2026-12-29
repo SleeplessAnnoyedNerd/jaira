@@ -32,7 +32,7 @@ blocked-by: []
 related: []
 commits: []
 created-at: 2026-12-28T18:21:19Z
-updated-at: 2026-12-29T17:24:17Z
+updated-at: 2026-12-29T17:24:22Z
 claimed-by: CPSEGJ-1809251
 claimed-at: 2026-12-28T18:21:28Z
 updated-by: Dietmar Schinnerl
@@ -63,7 +63,7 @@ review-verdict-gaps: |-
   note: edge: --bind ip6-localhost --allow-host 127.0.0.1 is refused though the listener would be on loopback, for the refusal decides from the spelling of --bind; the owner cut that class on 2026-12-29, and the cost is a needless refusal
 review-check: "1. cd ~/Documents/Work/Projects/VolaTec/jaira && go run ./cmd/jaira web --no-open --bind 0.0.0.0 --port 7420\n   It prints one line per address of this machine, each \"on another machine: http://<address>:7420/ (read only)\".\n2. On another machine of the same network, open that address: the board comes up with its tickets and its epics.\n3. On that page, fill in \"New ticket\" and send it: the write is refused - the page says the address only reads - and no ticket appears on the board.\n4. On the machine the command runs on, open http://127.0.0.1:7420/ : the board comes up and the same form sends a ticket that appears.\n5. Ctrl-C stops the command."
 given-back: 0 before round 3
-question: "limit of eight readings: the last one found a blocker, a write through a proxy on this machine, which is fixed and measured with a forwarder, and the review after it found no blocker. I would take the change as it stands with the limits named in review-gaps, and let the hand-check in review-check be the last word rather than a ninth reading."
+question: ""
 ---
 
 # jaira web: bind the page to an address of its own, so the internal LAN can read the board
