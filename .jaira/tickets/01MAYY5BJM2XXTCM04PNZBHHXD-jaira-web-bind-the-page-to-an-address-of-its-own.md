@@ -1,7 +1,7 @@
 ---
 id: 01MAYY5BJM2XXTCM04PNZBHHXD
 title: "jaira web: bind the page to an address of its own, so the internal LAN can read the board"
-status: in-progress
+status: optimize
 ready: true
 creator: Dietmar Schinnerl
 assignee: Dietmar Schinnerl
@@ -32,24 +32,15 @@ blocked-by: []
 related: []
 commits: []
 created-at: 2026-12-28T18:21:19Z
-updated-at: 2026-12-29T15:43:37Z
+updated-at: 2026-12-29T16:15:13Z
 claimed-by: CPSEGJ-1809251
 claimed-at: 2026-12-28T18:21:28Z
 updated-by: Dietmar Schinnerl
-outcome-what: "the page listens on an address of its own, and says what another machine may type"
-outcome-why: the board could not be reached from another machine at all
-outcome-resolves: "a client on the internal LAN can read the board, read only"
+outcome-what: "the page answers the addresses of this machine on the listener, and the command prints those"
+outcome-why: "the line the command printed was whatever --allow-host said, and --allow-host is not a statement about this machine"
+outcome-resolves: "a client on the internal LAN reads the board, read only, at an address that answers"
 executed-by: minimax-m3 high
-review-summary: |-
-  Full review of the branch end 688103afe: it is c1fed467a's code - the state the second round accepted - with one gofmt line in core/web/web_test.go added, and the six commits between (the spelling class and the listener-based decision) cut out again by the person on 2026-12-29.
-
-  What ships: jaira web listens on the address --bind names and the default stays 127.0.0.1; a bind on the network needs --allow-host, and the name must not be one only this machine reaches; the guard decides by the peer of the connection and not by the host the client names, so a request from the network that claims a loopback host is refused and nothing from there writes; a client on the network reads the board and nothing else - no name, no messages, no phone state, no write; the server has read, write and idle timeouts; the address printed is the one the listener is on; the startup line names the proxy that serves the page over https.
-
-  Measured with the binary built from the branch end: --bind 127.0.0.1, --bind 127.0.0.2, --bind ::1, --bind localhost and --bind 0.0.0.0 with a name each print an address that answers 200; a network bind without a name, a network bind with a loopback name, a name that is the wildcard and an empty --bind are refused with exit 2; the address printed for another machine is the name --allow-host gives.
-
-  The cut and what it leaves: a name is taken as it is written now, so --allow-host 255.255.255.255 is accepted and printed as the address another machine is to type - the price the cut commit states. Two texts still describe the wider rule that was cut: the release note and docs/COMMANDS.md promise that a name no client can reach is refused, and after the cut only a loopback name and the wildcard are.
-
-  Definition of done: items 1, 2, 3, 4, 5, 7 and 8 hold on the code as it ships; item 6 (seen by a person) is open and is a step of the review-check. Item 1 holds again - in the first round the words never failed, the code did.
+review-summary: "The shape was wrong: the guard answered a request whose Host named one of this machine's addresses, read off a list at start-up and carried through the hub and every project server to reach the guard. The connection already says which address it landed on - http.LocalAddrContextKey - so a client that reaches this machine by one of its addresses may name that one, and the list goes with Server.Addresses, Hub.Addresses and the parameter they were threaded through (five call sites, three of them tests). Stricter as well: a client that reaches this machine by 172.17.0.1 and names 192.168.0.196 is refused now, where the list answered it. And it removes the limit the review had noted, that the list was read once, so a DHCP that renews left the page answering under the old address until the command was started again."
 round: 4
 back-from: signoff
 back-by: person
@@ -85,13 +76,13 @@ given-back: 0 before round 3
 - [x] jaira web --bind <address> listens on that address; the default stays 127.0.0.1, and the address the command prints here is one a browser on this machine can open, so a wildcard bind prints loopback
   proof: core/web/web.go Listen and OwnAddresses; internal/cli/web.go --bind and openHost; internal/cli/web_test.go TestOpenHostTurnsAnUnspecifiedAddressIntoLoopback; measured on the built binary: --bind 0.0.0.0 prints and opens http://127.0.0.1:7601/, --bind 192.168.0.196 prints and opens http://192.168.0.196:7603/, --bind [::1] prints http://[::1]:port/
 - [x] A client naming a host that is not loopback is answered for reading when that host is an address this machine has on the listener, or the one --allow-host names, and is refused otherwise; a write from such a client stays refused
-  proof: core/web/web.go guard, allowedHost, ownAddress, local, readOnly; core/web/web_test.go TestTheMachinesOwnAddressesReadAndNeverWrite, TestAnOwnAddressIsReadWhateverItsCase, TestAClientFromTheNetworkReadsUnderAnOwnAddressAndNotUnderALoopbackOne, TestThePersonAtTheKeyboardWritesThroughThePageAtItsOwnAddress and TestAllowHostReadsAndNeverWrites (unchanged, still green); from a container on the docker bridge, which is another machine: a read naming 172.17.0.1 answers 200, one naming 192.168.0.196 answers 200, one naming 172.18.0.1 (a bridge without a carrier) answers 403, one naming 192.168.0.58 - not an address of this machine - answers 403, one claiming 127.0.0.1 answers 403, and every write answers 403 with and without an origin; from this machine the same write reaches the handler
+  proof: core/web/web.go guard, ownAddress, sameAddress, writable, local, allowedHost, readOnly; core/web/web_test.go TestAClientNamesTheAddressItReached, TestAClientFromTheNetworkReadsUnderTheAddressItReachedAndNotUnderALoopbackOne, TestThePersonAtTheKeyboardWritesThroughThePageAtItsOwnAddress, TestAWriteThroughAProxyOnThisMachineIsRefused, TestAllowHostReadsAndNeverWrites, TestThePhoneStateGoesOnlyToThisMachine; measured from a container on the docker bridge: a read naming the address it reached answers 200, one naming another address of this machine answers 403, one naming a foreign address answers 403, one claiming 127.0.0.1 answers 403, and every write answers 403; through a plain TCP forwarder on this machine, the way ssh -L behaves: a read answers 200 and a write answers 403, with and without a forwarding header of its own
 - [x] jaira web --bind 0.0.0.0 needs no --allow-host, and prints every address this machine has on the listener as one to type on the other machine, so nothing is printed that does not answer
   proof: core/web/web.go OwnAddresses; core/web/web_test.go TestOwnAddresses; measured: --bind 0.0.0.0 with no --allow-host prints five 'on another machine' lines, one per address of this machine whose interface has a carrier, the IPv6 tailscale one among them and answering 200; the two docker bridges without a carrier are not printed, and a read naming one answers 403; a loopback bind prints none; --bind 192.168.0.58, an address this machine does not have, is refused by the listen itself with exit 1
 - [x] A test shows the listener takes the address it is given, and that the allow-host path still reads and refuses the write.
-  proof: core/web/web_test.go TestListenTakesTheAddressItIsGiven, TestAListenerOnEveryInterfaceAnswersFromTheNetwork, TestAllowHostReadsAndNeverWrites, TestTheMachinesOwnAddressesReadAndNeverWrite, TestAnOwnAddressIsReadWhateverItsCase, TestOwnAddresses, TestAClientFromTheNetworkReadsUnderAnOwnAddressAndNotUnderALoopbackOne; internal/cli/web_test.go TestOpenHostTurnsAnUnspecifiedAddressIntoLoopback, TestABindOnTheNetworkRefusesAnAllowHostItCannotUse
+  proof: core/web/web_test.go TestListenTakesTheAddressItIsGiven, TestAListenerOnEveryInterfaceAnswersFromTheNetwork, TestAllowHostReadsAndNeverWrites, TestAClientNamesTheAddressItReached, TestAClientFromTheNetworkReadsUnderTheAddressItReachedAndNotUnderALoopbackOne, TestThePersonAtTheKeyboardWritesThroughThePageAtItsOwnAddress, TestAWriteThroughAProxyOnThisMachineIsRefused, TestAnOwnAddressIsReadWhateverItsCase, TestOwnAddresses, TestARequestFromTheNetworkIsNotThisMachine; internal/cli/web_test.go TestOpenHostTurnsAnUnspecifiedAddressIntoLoopback, TestABindOnTheNetworkRefusesAnAllowHostItCannotUse
 - [x] the tests that cover the change are green; a release note under core/release/notes/
-  proof: go build ./..., go vet ./... and gofmt -l core/ internal/ cmd/ clean; go test ./core/web green and ./internal/cli green; go test ./internal/wintrap and go test ./core/role -run TestEveryInstalledFileIsAShippedVersion green; the whole suite as CI runs it, scripts/test-shard.sh 0 1 -race -timeout 20m, 49 packages ok and no failure; core/release/notes/ZBHHXD.md rewritten to the three lines that ship
+  proof: go build ./..., go vet ./... and gofmt -l core/ internal/ cmd/ clean; go test ./core/web green and ./internal/cli green; go test ./internal/wintrap and go test ./core/role -run TestEveryInstalledFileIsAShippedVersion green; the whole suite as CI runs it, scripts/test-shard.sh 0 1 -race -timeout 20m, 49 packages ok and no failure, over the commit the branch ends on; core/release/notes/ZBHHXD.md carries the three lines that ship
 - [ ] seen by a person: the board opened from another machine on the LAN reads the tickets and epics, and its new-ticket form writes nothing
 - [x] a client from the network that claims a loopback host is refused, and a write from the network is refused whatever it claims
   proof: core/web/web.go local() and the guard (core/web/web.go:430); core/web/web_test.go TestARequestFromTheNetworkIsNotThisMachine; from a container on the docker bridge: Host: 127.0.0.1 -> 403, Host: <allowed> -> 200 read and 403 write
@@ -257,3 +248,15 @@ The question the agent was on when it stopped - whether the IPv6 address answers
 - **2026-12-29 15:43 · Dietmar Schinnerl** — One piece of this was neither in the review nor found by it, and it was the person's own complaint: the rule that refused a write keyed on the host naming loopback. So the person at the keyboard could not work through the page at an address of their own machine - jaira web --bind 192.168.0.196 gave them a page they could look at and not work with, and the same URL was printed twice with contradictory notes.
 
 A write now keys on the peer of the connection, which is what "this machine" means, and the origin of a write says the same: a browser sends one on every post, and it names the address the page is at, so an origin naming an address of this machine is allowed and one naming another site is not. Measured on the built binary: the same post with the origin of the page reaches the handler (404, the ticket B is not on this board), the same post with the origin of another site answers 403 "cross-origin write refused", and from the container on the docker bridge a write is still refused under an own address, with and without an origin.
+- **2026-12-29 15:56 · Dietmar Schinnerl** — critique: the shape was wrong, and the connection already said what was needed. The guard answered a request whose Host named one of this machine's addresses, read off a list at start-up and carried through the hub and every project server to reach the guard - Server.Addresses, Hub.Addresses and a parameter threaded through five call sites, three of them tests, for a list the guard could have read off the connection itself.
+
+http.LocalAddrContextKey says which address the connection was made to. A client that reaches this machine by one of its addresses may name that one and no other, so the list goes: with Server.Addresses gone and Hub.Addresses gone and the parameter gone, the guard reads the address the request landed on. That is also stricter - a client that reaches this machine by 172.17.0.1 and names 192.168.0.196 is refused now, where the list answered it - and it removes the limit the review had noted, that the list was read once and a DHCP that renews left the page answering under the old address until the command was started again.
+
+Done in the commit refactor(ZBHHXD): the page answers the address the client reached, not a list of them. The command still prints the addresses, for a person on another machine to type; that is what OwnAddresses is for now, and it is the only caller of it.
+- **2026-12-29 16:01 · Dietmar Schinnerl** — The review of the reworked rule by an agent with fresh context found a blocker in the rule the critique brought about, and it was right.
+
+A write was allowed when the peer of the connection was this machine. A proxy in front on this machine has a local peer. ssh -L and socat set no forwarding header of their own, so the only barrier left was one the proxy did not put up, and a write through a proxy was refused before this branch, because the host it named was not loopback. Measured with a plain TCP forwarder on this machine and a request from the docker bridge: before, the write went through; now it answers 403, with and without a forwarding header of its own.
+
+Both halves are needed, and the fix says so: the peer says the request came from this machine, and the host it names has to be an address this machine answers on - the name a proxy serves is not an address of this machine - so that the name does not carry a write through.
+
+The same review found: an address is compared as an address and not as text, so an IPv6 address written out in full and a name with a trailing dot are the same address; an address is printed only when its interface has a carrier, a specific bind included; the command now says so when this machine has no address on a network at all; the guard's comment said a guarantee it did not give; and the docs, the help and the release note said "listens only on loopback" where that is no longer true. All fixed, and the main allow-host test now makes the connection a proxy makes, so that it exercises the way the server really answers.
