@@ -1,7 +1,7 @@
 ---
 id: 01MAYY5BJM2XXTCM04PNZBHHXD
 title: "jaira web: bind the page to an address of its own, so the internal LAN can read the board"
-status: review
+status: signoff
 ready: true
 creator: Dietmar Schinnerl
 assignee: Dietmar Schinnerl
@@ -86,6 +86,7 @@ review-check: |-
   4. on the other machine, curl -H "Host: 127.0.0.1" http://192.168.1.10:<port>/api/projects - the answer is 403 with "this request does not come from this machine"
   5. on the other machine, open the project's api/phone under the same address (the project key stands in the page address as ?project=...) - the answer holds no device and no decision
   6. cd ~/Documents/Work/Projects/VolaTec/jaira && go test ./core/web ./internal/cli - green
+given-back: 0 before round 3
 ---
 
 # jaira web: bind the page to an address of its own, so the internal LAN can read the board
