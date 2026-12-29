@@ -36,7 +36,7 @@ commits:
   - fb2611c34
   - e55280a0f
 created-at: 2026-12-28T18:21:19Z
-updated-at: 2026-12-29T08:43:17Z
+updated-at: 2026-12-29T08:43:26Z
 claimed-by: CPSEGJ-1809251
 claimed-at: 2026-12-28T18:21:28Z
 updated-by: Dietmar Schinnerl
@@ -159,3 +159,4 @@ Also fixed in docs/COMMANDS.md: the new sentence used a hyphen where the row use
 - change: no write timeout, so a client that sent one request and never read the answer held the socket with 37 kB unsent for 72 s - neither the idle nor the read timeout reaches that. The server has a write timeout now.
 - change: the release note and docs/COMMANDS.md did not mention the refusals. They do now.
 - pre-existing, left alone: the phone state goes to every account of the machine, where the messages beside it use samePerson and go to the owner alone (blame 061a8fb4af). That predates this ticket and is out of its scope.
+- **2026-12-29 08:43 · Dietmar Schinnerl** — review: done at e55280a0f
