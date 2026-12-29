@@ -264,7 +264,7 @@ Stop it with Ctrl-C.`,
 				defer logFile.Close()
 				logger = web.NewLogger(logFile)
 			}
-			hub := newWebHub(start, allowHost, own, logger)
+			hub := newWebHub(start, allowHost, logger)
 			defer hub.Close()
 			// The address to open: the port the listener got, and an address a
 			// browser here reaches this machine by.
@@ -400,7 +400,7 @@ func projectRoots(start string) []string {
 
 // newWebHub serves the projects jaira knows and the one at start, which may be
 // one the list leaves out: a board in the temporary directory.
-func newWebHub(start, allowHost string, own []string, logger *log.Logger) *web.Hub {
+func newWebHub(start, allowHost string, logger *log.Logger) *web.Hub {
 	if start != "" {
 		start = project.Board(start) // as the list spells it, or the project is there twice
 	}
@@ -410,7 +410,7 @@ func newWebHub(start, allowHost string, own []string, logger *log.Logger) *web.H
 		Roots: roots,
 		Start: start,
 		Open: func(root string) (*web.Handle, error) {
-			h, err := openWebProject(root, allowHost, own, logger)
+			h, err := openWebProject(root, allowHost, logger)
 			if err == nil {
 				h.Server.Workers = func(ctx context.Context) web.Workers { return all.workers(ctx, roots()) }
 				h.Server.Away = func() (web.AwayProjects, error) { return awayIn(roots()) }
@@ -420,7 +420,6 @@ func newWebHub(start, allowHost string, own []string, logger *log.Logger) *web.H
 		},
 		FetchEvery: webFetchEvery,
 		AllowHost:  allowHost,
-		Addresses:  own,
 		Log:        logger,
 	}
 }
@@ -428,7 +427,7 @@ func newWebHub(start, allowHost string, own []string, logger *log.Logger) *web.H
 // openWebProject opens the board at root for the page. It reads and writes
 // nothing the process keeps for its own command (g.dir, refs, peopleCache):
 // several projects are served at once.
-func openWebProject(root, allowHost string, own []string, logger *log.Logger) (*web.Handle, error) {
+func openWebProject(root, allowHost string, logger *log.Logger) (*web.Handle, error) {
 	s, err := ticket.At(root)
 	if err != nil {
 		return nil, err
@@ -446,7 +445,7 @@ func openWebProject(root, allowHost string, own []string, logger *log.Logger) (*
 	me := coreidentity.Aliases(root)
 	s.Actor = me[0]
 	src := newWebSource(s, newSyncer(s, me, nil))
-	srv := &web.Server{Source: src, AllowHost: allowHost, Addresses: own, Phones: phonesOf(s)}
+	srv := &web.Server{Source: src, AllowHost: allowHost, Phones: phonesOf(s)}
 	srv.Watch = func(changed func()) (func(), error) {
 		changes, stop, err := boardwatch.Watch(s)
 		if err != nil {

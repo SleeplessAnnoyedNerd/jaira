@@ -24,7 +24,6 @@ import (
 	"net"
 	"net/http"
 	"regexp"
-	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -292,11 +291,6 @@ type Server struct {
 	// proxy on this machine that passes the page on. It writes only what a
 	// phone signed. Empty: loopback only.
 	AllowHost string
-	// Addresses are this machine's own addresses the listener is on, so a GET
-	// naming one is answered as one naming AllowHost is. Read only, and no
-	// phone writes under them: a phone signs for one origin, AllowHost. nil on
-	// a listener on loopback alone, where the guard needs no list.
-	Addresses []string
 	// Phones are the phones that may decide under AllowHost; nil for none.
 	Phones *phone.Store
 	// Name is what to ask the person this command runs as about their name, as
@@ -409,8 +403,8 @@ func errText(err error) string {
 // machines out, but not a web page in the same browser: through DNS
 // rebinding a foreign site can reach a port on loopback under its own host
 // name. Checking Host refuses that, and checking Origin on writes refuses a
-// cross-site form post. Addresses widens the first check to this machine's own
-// addresses, and AllowHost by one more name beside them, and both for reading
+// cross-site form post. A request that names the address it was made to is
+// answered as well, and so is one that names AllowHost, and both for reading
 // only: whoever reaches the page from the network is not known here, so
 // nothing that comes from there may write — but for what a phone proves by a
 // signature or a one-time code (signedPaths).
@@ -475,7 +469,7 @@ func (s *Server) guard(next http.Handler) http.Handler {
 			return
 		}
 		if !LoopbackHost(r.Host) {
-			if !s.allowedHost(r.Host) {
+			if !s.allowedHost(r.Host) && !ownAddress(r) {
 				http.Error(w, "jaira web does not answer for this host", http.StatusForbidden)
 				return
 			}
@@ -499,7 +493,7 @@ func (s *Server) guard(next http.Handler) http.Handler {
 			// one on every post, and it names the address the page is at.
 			if o := r.Header.Get("Origin"); o != "" {
 				oh := hostOf(strings.TrimPrefix(strings.TrimPrefix(o, "http://"), "https://"))
-				if !LoopbackHost(oh) && !s.ownAddress(oh) {
+				if !strings.EqualFold(oh, hostOf(r.Host)) {
 					http.Error(w, "cross-origin write refused", http.StatusForbidden)
 					return
 				}
@@ -566,17 +560,20 @@ func proxied(r *http.Request) bool {
 
 func (s *Server) allowedHost(hostport string) bool {
 	host := strings.TrimSuffix(hostOf(hostport), ".")
-	if s.AllowHost != "" && strings.EqualFold(host, s.AllowHost) {
-		return true
-	}
-	return s.ownAddress(host)
+	return s.AllowHost != "" && strings.EqualFold(host, s.AllowHost)
 }
 
-// ownAddress says whether the host is an address of this machine that the
-// listener is on.
-func (s *Server) ownAddress(host string) bool {
+// ownAddress says whether the host the client names is the address this
+// request was made to: the client says what it wanted, and the connection says
+// where it landed. A client on the network that reaches this machine by one of
+// its addresses may name that one, and no other.
+func ownAddress(r *http.Request) bool {
+	own, ok := r.Context().Value(http.LocalAddrContextKey).(net.Addr)
+	if !ok {
+		return false
+	}
 	// An IPv6 address is hex, and whoever types it may spell it in either case.
-	return slices.ContainsFunc(s.Addresses, func(a string) bool { return strings.EqualFold(a, host) })
+	return strings.EqualFold(hostOf(own.String()), hostOf(r.Host))
 }
 
 // ParseAllowHost checks the name for Server.AllowHost: a bare host name or IP
@@ -830,10 +827,10 @@ func Listen(host string, port int) (net.Listener, error) {
 }
 
 // OwnAddresses are the addresses of this machine that the listener answers on
-// from another machine, and so the hosts the guard answers there beside
-// AllowHost: the address the listener is on when it names one, and every
-// address of the machine when it is the wildcard. nil for a loopback listener,
-// which nothing on another machine reaches.
+// from another machine: the address the listener is on when it names one, and
+// every address of the machine when it is the wildcard. nil for a loopback
+// listener, which nothing on another machine reaches. The command prints them,
+// so that a person on another machine knows what to type.
 //
 // The listener says what it answers on, not the address that was asked for: Go
 // opens a wildcard for 0.0.0.0 as a socket of both families, so the listener

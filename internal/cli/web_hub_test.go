@@ -46,7 +46,7 @@ func webHome(t *testing.T) string {
 
 func testWebHub(t *testing.T, start string) http.Handler {
 	t.Helper()
-	hub := newWebHub(start, phoneHost, nil, nil)
+	hub := newWebHub(start, phoneHost, nil)
 	// A fetch is a child of this very binary, which here is the test.
 	open := hub.Open
 	hub.Open = func(root string) (*web.Handle, error) {
