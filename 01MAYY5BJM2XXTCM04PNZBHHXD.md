@@ -38,7 +38,7 @@ commits:
   - aa70b1007
   - c1fed467a
 created-at: 2026-12-28T18:21:19Z
-updated-at: 2026-12-29T08:55:18Z
+updated-at: 2026-12-29T09:08:23Z
 claimed-by: CPSEGJ-1809251
 claimed-at: 2026-12-28T18:21:28Z
 updated-by: Dietmar Schinnerl
@@ -161,3 +161,4 @@ Also fixed in docs/COMMANDS.md: the new sentence used a hyphen where the row use
 - **2026-12-29 08:43 · Dietmar Schinnerl** — review: done at e55280a0f
 - **2026-12-29 08:49 · Dietmar Schinnerl** — review: done at c1fed467a
 - **2026-12-29 08:49 · Dietmar Schinnerl** — review: round 1 findings repaired in c1fed467a - the blocker (openHost printed 127.0.0.1 for every loopback bind, so --bind 127.0.0.2 and --bind ::1 opened a browser to an address where no page listens), the startup line's promise of a device in the plain-http mode, and the release note's missing read-only sentence; the limit of round 1 (a local forwarder makes a client on the network a local peer) stands
+- **2026-12-29 09:08 · Dietmar Schinnerl** — bughunt: change: blocker: internal/cli/web.go:219, :263, :326 - class: the command decides from the spelling of --bind whether the bind is on the network and which address it opens, while net.Listen resolves the name; the two disagree, so the address the command prints and opens can be one no browser can open; example: jaira web --bind ip6-localhost --allow-host 192.168.0.196 prints 'jaira web: http://192.168.0.196:35195/' and 'on another machine: http://192.168.0.196:35195', but the listener is on [::1]:35195 (ss -tlnp) and the printed address answers nothing (curl exit 7), while the page answers 200 on [::1] - a name that resolves to a loopback address is taken for a bind on the network; and jaira web --bind [127.0.0.1] listens on 127.0.0.1:43591 (200 there) but prints and opens 'http://:43591/', which curl refuses with exit 3 (malformed URL), because LoopbackHost trims the brackets and openHost does not; the bracketed IPv6 form is worse: --bind [::1] does not listen at all, 'cannot listen on [::1]:0: listen tcp: address [[::1]]:0: missing port in address', since net.JoinHostPort adds a second pair of brackets; ran: the binary built from HEAD (c1fed467a), curl and ss, exit codes checked
