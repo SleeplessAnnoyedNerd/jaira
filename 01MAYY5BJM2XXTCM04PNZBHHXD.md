@@ -33,7 +33,7 @@ related: []
 commits:
   - 7bf5b46b8
 created-at: 2026-12-28T18:21:19Z
-updated-at: 2026-12-29T07:29:02Z
+updated-at: 2026-12-29T07:31:35Z
 claimed-by: CPSEGJ-1809251
 claimed-at: 2026-12-28T18:21:28Z
 updated-by: Dietmar Schinnerl
@@ -42,9 +42,8 @@ outcome-why: the board could not be reached from another machine at all
 outcome-resolves: "a client on the internal LAN can read the board, read only"
 executed-by: minimax-m3 high
 review-summary: |-
-  core/web/web.go:457 the new `if !local(r)` write check can never fire - the check at :436 already refuses every request that names a loopback host whose peer is not local, and a write that names a non-loopback host returns at :446, so at :457 the host always names loopback and the peer is always local: delete the branch and leave :436 as the one peer rule
-  internal/cli/web.go:242 `--bind <a specific address>` without `--allow-host` prints and opens a page the guard refuses - the page answers only the host `--allow-host` names (core/web/web.go:441), so the printed address answers 403 and the loopback address is not bound any more: either let the bound address be the answered host, or refuse the combination where the flags are checked at :207
-  internal/cli/web.go:218 an empty `--bind` is not refused - net.Listen on an empty host listens on every interface, so an empty value opens the socket to the whole network and prints an address that cannot be opened: check the flag where --allow-host is checked at :207 and fail with a usage error
+  .jaira/tickets/01MAYY5BJM2XXTCM04PNZBHHXD-jaira-web-bind-the-page-to-an-address-of-its-own.md definition of done item 1 is ticked but no longer true: it says "jaira web --bind <address> listens on that address", and the refusal in internal/cli/web.go answers a bare --bind with a usage error - reword it to "jaira web --bind <address> --allow-host <name> listens on that address and answers that name; the default stays 127.0.0.1, and the address printed is one a browser can open (not 0.0.0.0)"
+  .jaira/tickets/01MAYY5BJM2XXTCM04PNZBHHXD-jaira-web-bind-the-page-to-an-address-of-its-own.md definition of done item 3 is ticked but no longer true: it says "--bind 0.0.0.0 without --allow-host says at startup that it answers only requests naming a loopback host", and that startup line is gone with the refusal - reword it to "jaira web --bind 0.0.0.0 without --allow-host is refused with a usage error; with it, it says what to type on the other machine"
 round: 2
 back-from: critique
 back-by: lane
