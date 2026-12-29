@@ -32,7 +32,7 @@ blocked-by: []
 related: []
 commits: []
 created-at: 2026-12-28T18:21:19Z
-updated-at: 2026-12-29T15:43:50Z
+updated-at: 2026-12-29T15:56:45Z
 claimed-by: CPSEGJ-1809251
 claimed-at: 2026-12-28T18:21:28Z
 updated-by: Dietmar Schinnerl
@@ -257,3 +257,8 @@ The question the agent was on when it stopped - whether the IPv6 address answers
 - **2026-12-29 15:43 · Dietmar Schinnerl** — One piece of this was neither in the review nor found by it, and it was the person's own complaint: the rule that refused a write keyed on the host naming loopback. So the person at the keyboard could not work through the page at an address of their own machine - jaira web --bind 192.168.0.196 gave them a page they could look at and not work with, and the same URL was printed twice with contradictory notes.
 
 A write now keys on the peer of the connection, which is what "this machine" means, and the origin of a write says the same: a browser sends one on every post, and it names the address the page is at, so an origin naming an address of this machine is allowed and one naming another site is not. Measured on the built binary: the same post with the origin of the page reaches the handler (404, the ticket B is not on this board), the same post with the origin of another site answers 403 "cross-origin write refused", and from the container on the docker bridge a write is still refused under an own address, with and without an origin.
+- **2026-12-29 15:56 · Dietmar Schinnerl** — critique: the shape was wrong, and the connection already said what was needed. The guard answered a request whose Host named one of this machine's addresses, read off a list at start-up and carried through the hub and every project server to reach the guard - Server.Addresses, Hub.Addresses and a parameter threaded through five call sites, three of them tests, for a list the guard could have read off the connection itself.
+
+http.LocalAddrContextKey says which address the connection was made to. A client that reaches this machine by one of its addresses may name that one and no other, so the list goes: with Server.Addresses gone and Hub.Addresses gone and the parameter gone, the guard reads the address the request landed on. That is also stricter - a client that reaches this machine by 172.17.0.1 and names 192.168.0.196 is refused now, where the list answered it - and it removes the limit the review had noted, that the list was read once and a DHCP that renews left the page answering under the old address until the command was started again.
+
+Done in the commit refactor(ZBHHXD): the page answers the address the client reached, not a list of them. The command still prints the addresses, for a person on another machine to type; that is what OwnAddresses is for now, and it is the only caller of it.
