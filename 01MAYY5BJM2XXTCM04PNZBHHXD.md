@@ -42,7 +42,7 @@ commits:
   - 85d63f68a
   - 688103afe
 created-at: 2026-12-28T18:21:19Z
-updated-at: 2026-12-29T12:34:49Z
+updated-at: 2026-12-29T12:34:57Z
 claimed-by: CPSEGJ-1809251
 claimed-at: 2026-12-28T18:21:28Z
 updated-by: Dietmar Schinnerl
@@ -230,3 +230,4 @@ The wildcard rule, WildcardHost, was left with no caller but the tests and is go
 - **2026-12-29 12:30 · Dietmar Schinnerl** — The spelling class is cut, on the person decision of 2026-12-29: the refusals for the many spellings of an address - the wildcard, the loopback, the names that resolve to one, the names written like an address, the addresses no client can open - are gone, and the command decides from the spelling of --bind again.
 What stays is what the ticket promised: the peer of the connection decides whether a request is local, the phone state and the other personal reads are closed to the network, the server has read, write and idle timeouts, a bind on the network needs a name, and the name must not be one only this machine reaches.
 The price: a nonsense --allow-host now prints an address that does not work instead of a refusal. Measured after the cut: from this machine a read answers 200 and a write reaches the handler; from another machine a read naming the allowed host answers 200, every write answers 403, a request claiming a loopback host answers 403, and the phone state comes back empty.
+- **2026-12-29 12:34 · Dietmar Schinnerl** — review: done at 688103afe
