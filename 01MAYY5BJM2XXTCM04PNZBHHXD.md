@@ -32,7 +32,7 @@ blocked-by: []
 related: []
 commits: []
 created-at: 2026-12-28T18:21:19Z
-updated-at: 2026-12-29T15:30:40Z
+updated-at: 2026-12-29T15:30:53Z
 claimed-by: CPSEGJ-1809251
 claimed-at: 2026-12-28T18:21:28Z
 updated-by: Dietmar Schinnerl
@@ -245,3 +245,12 @@ The listener says what it answers on, not the address that was asked for. Go ope
 And an interface without a carrier keeps its address and reaches nothing. This machine has two such docker bridges, 172.18.0.1 and 172.20.0.1, in state DOWN with NO-CARRIER, and the first version of the fix printed both. Go says so itself: net.FlagRunning is clear on those two and set on every interface that works. An address is listed only when its interface is running, so five are printed here instead of seven, and a read naming one of the two answers 403.
 
 Said plainly, because it belongs here: the review of this fix by an agent with fresh context did not happen. That agent ran out of quota mid-way, on the very question of whether the IPv6 address answers on a 0.0.0.0 listener, and the answer is above and measured - but no second model has judged this commit, and the lane that says a second model must is not done.
+- **2026-12-29 15:30 · Dietmar Schinnerl** — A review by an agent with fresh context read the fix and found nine things. Five were mine and are fixed, one was a promise that was simply false and is now said differently, one is a limit that stands, and the one the agent was on when its quota ran out is answered below.
+
+Fixed. A bind that is a name opened a URL the page refused: "--bind ubuntu-server.local" printed and opened http://ubuntu-server.local:port/ and answered 403, because the allow-list holds addresses and not names. The page is now opened at the address the name resolved to, which is the one it answers. A write through the page at an address of this machine was refused, because the rule that refuses a write keyed on the host naming loopback; it now keys on the peer of the connection, which is what "this machine" means - the person at the keyboard writes, a client on the network does not. A link-local bind was accepted and printed an address no browser can type and no Host header carries, Go dropping the zone from the listener's address; it is refused now, with the reason. The test that says no phone writes under an own address passed for the wrong reason, the server having no phone store so that the refusal came from that and not from the origin; it has one now. And the test fixture that picks an address of this machine ignored the carrier, so on a machine whose first address is on a bridge without one the test failed instead of skipping.
+
+Said differently rather than changed. The definition of done said a client on the network gets "no name", and the waiting page does put a name in its answer: it is the assignee on the tickets, which is the board's own, and without it the waiting list cannot be filtered. The promise is now what is true - no messages, no phone state, no whereabouts, no write. And the note said the printed addresses "open", which is only true of the one on the network the other machine is on: the docker bridge and the tailscale address open for a container and for a tailscale peer, not for a laptop. The note says one per network now.
+
+A limit that stands: the addresses are read once, when the command starts. A tailscale that reconnects or a DHCP that renews leaves the page answering under the old list until the command is started again.
+
+The question the agent was on when it stopped - whether the IPv6 address answers on a 0.0.0.0 listener - is answered by measurement: bindv6only is 0 here, Go opens the wildcard as a socket of both families, and a dial to the IPv4 and to the IPv6 address of this machine both succeed on it.
