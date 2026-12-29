@@ -33,7 +33,7 @@ related: []
 commits:
   - bec287439
 created-at: 2026-12-28T18:21:19Z
-updated-at: 2026-12-29T14:55:53Z
+updated-at: 2026-12-29T14:55:58Z
 claimed-by: CPSEGJ-1809251
 claimed-at: 2026-12-28T18:21:28Z
 updated-by: Dietmar Schinnerl
@@ -88,7 +88,7 @@ given-back: 0 before round 3
 - [x] A client naming a host that is not loopback is answered for reading when that host is an address this machine has on the listener, or the one --allow-host names, and is refused otherwise; a write from such a client stays refused
   proof: core/web/web.go allowedHost, which reads Server.Addresses beside AllowHost; core/web/web_test.go TestTheMachinesOwnAddressesReadAndNeverWrite, TestAnOwnAddressIsReadWhateverItsCase and TestAllowHostReadsAndNeverWrites (unchanged, still green); from a container on the docker bridge, which is another machine: a read naming 172.17.0.1 answers 200, one naming 192.168.0.196 answers 200, one naming 192.168.0.58 - not an address of this machine - answers 403, and POST /api/tickets and POST /api/away/set answer 403
 - [x] jaira web --bind 0.0.0.0 needs no --allow-host, and prints every address this machine has on the listener as one to type on the other machine, so nothing is printed that does not answer
-  proof: internal/cli/web.go: the refusal at the flag checks, and the startup line; ./jaira web --bind 0.0.0.0 --no-open -> 'jaira web: --bind 0.0.0.0 needs --allow-host <name>' exit 2; with --allow-host 192.168.0.196 it prints 'on another machine: http://192.168.0.196:7421'
+  proof: core/web/web.go OwnAddresses; core/web/web_test.go TestOwnAddresses; measured: --bind 0.0.0.0 with no --allow-host prints seven 'on another machine' lines, one per address this machine has, the IPv6 tailscale one among them and answering 200; a loopback bind prints none; --bind 192.168.0.58, an address this machine does not have, is refused by the listen itself with exit 1
 - [x] A test shows the listener takes the address it is given, and that the allow-host path still reads and refuses the write.
   proof: core/web/web_test.go TestListenTakesTheAddressItIsGiven, TestAListenerOnEveryInterfaceAnswersFromTheNetwork, TestAllowHostReadsAndNeverWrites, TestARequestFromTheNetworkIsNotThisMachine
 - [x] the tests that cover the change are green; a release note under core/release/notes/
