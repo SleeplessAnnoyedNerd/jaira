@@ -169,7 +169,7 @@ func TestTheHolderOfAConnection(t *testing.T) {
 
 // The table of this very system, asked about a real connection of this user.
 func TestTheOwnBrowserReadsTheMessages(t *testing.T) {
-	l, err := Listen(0)
+	l, err := Listen("127.0.0.1", 0)
 	if err != nil {
 		t.Fatal(err)
 	}

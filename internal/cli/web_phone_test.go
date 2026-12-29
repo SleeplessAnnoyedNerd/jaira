@@ -1,7 +1,9 @@
 package cli
 
 import (
+	"context"
 	"encoding/json"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -348,6 +350,9 @@ func TestAnAskReachesTheCockpitAndItsAnswerOnlyAnUnlockedPage(t *testing.T) {
 	}
 	r := httptest.NewRequest("GET", "/api/phone", nil)
 	r.Host = phoneHost
+	// The proxy that passes the page on runs on this machine.
+	r.RemoteAddr = "127.0.0.1:54321"
+	r = r.WithContext(context.WithValue(r.Context(), http.LocalAddrContextKey, &net.TCPAddr{IP: net.ParseIP("127.0.0.1"), Port: 7420}))
 	w := httptest.NewRecorder()
 	b.page.ServeHTTP(w, r)
 	if w.Code != 200 || strings.Contains(w.Body.String(), "Meins") {

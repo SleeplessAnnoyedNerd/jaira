@@ -1,0 +1,3 @@
+- Run `jaira web --bind <address> --allow-host <name>` to serve the page on that address instead of 127.0.0.1 alone: `--bind` on its own is refused, because a client on the network has to name a host the page answers; a client there reads the board and writes nothing.
+- `jaira web --bind <address> --allow-host <name>` is refused when the name is one only this machine reaches, or the wildcard address 0.0.0.0: the page would answer nothing from the network.
+- `0.0.0.0` listens on every interface; the command opens the page here on loopback and prints the address another machine is to type.

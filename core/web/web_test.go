@@ -1,11 +1,14 @@
 package web
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -366,15 +369,121 @@ func TestLoopFetchesAtOnceThenWhenDueAndStops(t *testing.T) {
 	}
 }
 
-func TestListenIsLoopback(t *testing.T) {
-	l, err := Listen(0)
+// A page that listens on the network cannot be told by the host name that a
+// request came from this machine: the client chooses the name, only the
+// connection says where it came from. A client from the network that claims
+// a loopback host is refused, and nothing from there writes.
+func TestARequestFromTheNetworkIsNotThisMachine(t *testing.T) {
+	const host = "192.168.0.196"
+	cases := []struct {
+		name, allow, method, target, named, peer, here string
+		want                                           int
+	}{
+		{"read, the allowed host", host, "GET", "/api/waiting", host, "192.168.0.50:54321", host + ":7420", 200},
+		{"read, claiming loopback", host, "GET", "/api/waiting", "127.0.0.1:7420", "192.168.0.50:54321", host + ":7420", 403},
+		{"write, the allowed host", host, "POST", "/api/epics/login/tickets", host, "192.168.0.50:54321", host + ":7420", 403},
+		{"write, claiming loopback", host, "POST", "/api/epics/login/tickets", "127.0.0.1:7420", "192.168.0.50:54321", host + ":7420", 403},
+		{"read, claiming loopback, from this machine", host, "GET", "/api/waiting", "127.0.0.1:7420", "127.0.0.1:54321", "127.0.0.1:7420", 200},
+		{"write, claiming loopback, from this machine", host, "POST", "/api/epics/login/tickets", "127.0.0.1:7420", "127.0.0.1:54321", "127.0.0.1:7420", 200},
+		{"write, from this machine to its own address", host, "POST", "/api/epics/login/tickets", "127.0.0.1:7420", host + ":54321", host + ":7420", 200},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			src := &fakeSource{}
+			r := httptest.NewRequest(c.method, c.target, strings.NewReader(`{"id":"B"}`))
+			r.Host = c.named
+			r.RemoteAddr = c.peer
+			addr, port, err := net.SplitHostPort(c.here)
+			if err != nil {
+				t.Fatal(err)
+			}
+			number, err := strconv.Atoi(port)
+			if err != nil {
+				t.Fatal(err)
+			}
+			r = r.WithContext(context.WithValue(r.Context(), http.LocalAddrContextKey, &net.TCPAddr{IP: net.ParseIP(addr), Port: number}))
+			w := httptest.NewRecorder()
+			(&Server{Source: src, AllowHost: c.allow}).Handler().ServeHTTP(w, r)
+			if w.Code != c.want {
+				t.Fatalf("%d %s; want %d", w.Code, w.Body, c.want)
+			}
+			if c.want == 403 && len(src.assigned) != 0 {
+				t.Fatalf("refused, yet written: %v", src.assigned)
+			}
+		})
+	}
+}
+
+// The listener takes the address it is given: loopback by default, every
+// interface when the command asks for that. A wildcard may come back as the
+// other wildcard; both are every interface.
+func TestListenTakesTheAddressItIsGiven(t *testing.T) {
+	for _, c := range []struct{ host, want string }{
+		{"127.0.0.1", "127.0.0.1"},
+		{"0.0.0.0", ""},
+		{"::", ""},
+	} {
+		l, err := Listen(c.host, 0)
+		if err != nil {
+			t.Fatalf("Listen(%q): %v", c.host, err)
+		}
+		got, _, err := net.SplitHostPort(l.Addr().String())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if c.want == "" {
+			if ip := net.ParseIP(got); ip == nil || !ip.IsUnspecified() {
+				t.Errorf("Listen(%q) listens on %s; want every interface", c.host, got)
+			}
+			l.Close()
+			continue
+		}
+		if got != c.want {
+			t.Errorf("Listen(%q) listens on %s; want %s", c.host, got, c.want)
+		}
+		l.Close()
+	}
+}
+
+// A listener on every interface takes a connection from the network, not only
+// from this machine.
+func TestAListenerOnEveryInterfaceAnswersFromTheNetwork(t *testing.T) {
+	addr := aNetworkAddress(t)
+	if addr == "" {
+		t.Skip("this machine has no address on a network")
+	}
+	l, err := Listen("0.0.0.0", 0)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer l.Close()
-	if !strings.HasPrefix(l.Addr().String(), "127.0.0.1:") {
-		t.Fatalf("listening on %s", l.Addr())
+	_, port, err := net.SplitHostPort(l.Addr().String())
+	if err != nil {
+		t.Fatal(err)
 	}
+	c, err := net.DialTimeout("tcp", net.JoinHostPort(addr, port), 5*time.Second)
+	if err != nil {
+		t.Fatalf("the listener on every interface did not answer %s: %v", addr, err)
+	}
+	c.Close()
+}
+
+// aNetworkAddress is an address of this machine on a network, "" when it has
+// none.
+func aNetworkAddress(t *testing.T) string {
+	t.Helper()
+	addrs, err := net.InterfaceAddrs()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, a := range addrs {
+		ip, _, err := net.ParseCIDR(a.String())
+		if err != nil || ip.IsLoopback() || ip.To4() == nil {
+			continue
+		}
+		return ip.String()
+	}
+	return ""
 }
 
 // Closing, reopening and adding to a closed epic reach the source with the
@@ -542,6 +651,47 @@ func TestThePhonesPathsAnswerToAProofOnly(t *testing.T) {
 				t.Fatalf("%d %s; want %d", w.Code, w.Body, c.want)
 			}
 		})
+	}
+}
+
+// The devices registered under the host and the decisions they made are for
+// this machine: a page that reached the server from the network gets nothing,
+// as it does for the name and the messages.
+func TestThePhoneStateGoesOnlyToThisMachine(t *testing.T) {
+	st := &phone.Store{Registry: &phone.Registry{Home: t.TempDir()}, Project: "p"}
+	if _, err := st.NewCode("iPhone"); err != nil {
+		t.Fatal(err)
+	}
+	srv := &Server{Source: &fakeSource{}, AllowHost: "192.168.0.196", Phones: st}
+	ask := func(peer, here string) Phone {
+		t.Helper()
+		r := httptest.NewRequest("GET", "/api/phone", nil)
+		r.Host = "192.168.0.196:7420"
+		r.RemoteAddr = peer
+		address, port, err := net.SplitHostPort(here)
+		if err != nil {
+			t.Fatal(err)
+		}
+		number, err := strconv.Atoi(port)
+		if err != nil {
+			t.Fatal(err)
+		}
+		r = r.WithContext(context.WithValue(r.Context(), http.LocalAddrContextKey, &net.TCPAddr{IP: net.ParseIP(address), Port: number}))
+		w := httptest.NewRecorder()
+		srv.Handler().ServeHTTP(w, r)
+		var got Phone
+		if err := json.Unmarshal(w.Body.Bytes(), &got); err != nil || w.Code != 200 {
+			t.Fatalf("%d %s", w.Code, w.Body)
+		}
+		return got
+	}
+	// Through a proxy on this machine, as a phone reaches it.
+	if got := ask("127.0.0.1:54321", "127.0.0.1:7420"); got.Host == "" || !got.Enrolling {
+		t.Errorf("a local page gets no phone state: %+v", got)
+	}
+	// From the network.
+	if got := ask("192.168.0.50:54321", "192.168.0.196:7420"); got.Host != "" || got.Enrolling {
+		t.Errorf("the network gets the phone state: %+v", got)
 	}
 }
 

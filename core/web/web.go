@@ -23,6 +23,7 @@ import (
 	"net"
 	"net/http"
 	"regexp"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -405,6 +406,11 @@ func errText(err error) string {
 // and for reading only: whoever reaches the proxy in front of it is not known
 // here, so nothing that comes through it may write — but for what a phone
 // proves by a signature or a one-time code (signedPaths).
+//
+// When the page listens on the network, the Host names no place: a client
+// chooses it, so the peer of the connection decides whether the request came
+// from this machine. A request from the network that names a loopback host is
+// refused, and nothing from there writes.
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/epics", s.handleEpics)
@@ -453,7 +459,14 @@ func (s *Server) Handler() http.Handler {
 func (s *Server) guard(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		reads := r.Method == http.MethodGet || r.Method == http.MethodHead
-		if !loopbackHost(r.Host) {
+		// A host name is the client's to choose: only the connection says
+		// whether the request came from this machine. A request from the
+		// network that names a loopback host is refused, whoever it is.
+		if LoopbackHost(r.Host) && !local(r) {
+			writeError(w, http.StatusForbidden, errNotLocal)
+			return
+		}
+		if !LoopbackHost(r.Host) {
 			if !s.allowedHost(r.Host) {
 				http.Error(w, "jaira web answers only on 127.0.0.1", http.StatusForbidden)
 				return
@@ -470,7 +483,7 @@ func (s *Server) guard(next http.Handler) http.Handler {
 			}
 			r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
 		} else if !reads {
-			if o := r.Header.Get("Origin"); o != "" && !loopbackHost(strings.TrimPrefix(strings.TrimPrefix(o, "http://"), "https://")) {
+			if o := r.Header.Get("Origin"); o != "" && !LoopbackHost(strings.TrimPrefix(strings.TrimPrefix(o, "http://"), "https://")) {
 				http.Error(w, "cross-origin write refused", http.StatusForbidden)
 				return
 			}
@@ -487,9 +500,40 @@ func (s *Server) guard(next http.Handler) http.Handler {
 
 var errReadOnlyHost = errors.New("this address only reads; change the board where 'jaira web' runs")
 
+var errNotLocal = errors.New("this request does not come from this machine")
+
+// local says whether r came from this machine: the peer of the connection, not
+// the host it names, which the client chooses. A server that listens on
+// loopback is reached from this machine only; one that listens on the network
+// is reached from here by a peer on this machine, which is the one that
+// connected to its own address there.
+func local(r *http.Request) bool {
+	own, ok := r.Context().Value(http.LocalAddrContextKey).(net.Addr)
+	if !ok {
+		// Without a connection there is no peer to ask: the host decides, as it
+		// did before.
+		return LoopbackHost(r.Host)
+	}
+	here := hostOf(own.String())
+	if LoopbackHost(here) {
+		return true
+	}
+	peer := hostOf(r.RemoteAddr)
+	return LoopbackHost(peer) || peer == here
+}
+
+// hostOf is the host of an address, without its port.
+func hostOf(addr string) string {
+	host, _, err := net.SplitHostPort(addr)
+	if err != nil {
+		return addr
+	}
+	return host
+}
+
 // readOnly reports whether r came in through the proxy AllowHost is for.
 func (s *Server) readOnly(r *http.Request) bool {
-	return !loopbackHost(r.Host) || s.AllowHost != "" && proxied(r)
+	return !LoopbackHost(r.Host) || s.AllowHost != "" && proxied(r)
 }
 
 func proxied(r *http.Request) bool {
@@ -502,10 +546,7 @@ func proxied(r *http.Request) bool {
 }
 
 func (s *Server) allowedHost(hostport string) bool {
-	host, _, err := net.SplitHostPort(hostport)
-	if err != nil {
-		host = hostport
-	}
+	host := hostOf(hostport)
 	return s.AllowHost != "" && strings.EqualFold(strings.TrimSuffix(host, "."), s.AllowHost)
 }
 
@@ -524,12 +565,12 @@ func ParseAllowHost(raw string) (string, error) {
 
 var hostNameRe = regexp.MustCompile(`^(?i)[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$`)
 
-func loopbackHost(hostport string) bool {
-	host, _, err := net.SplitHostPort(hostport)
-	if err != nil {
-		host = hostport
-	}
-	if host == "localhost" {
+// LoopbackHost says whether a host name or address is one only this machine
+// reaches: the guard answers those, and the command uses the same rule to say
+// whether the address it listens on is one only this machine reaches.
+func LoopbackHost(hostport string) bool {
+	host := hostOf(hostport)
+	if strings.EqualFold(host, "localhost") {
 		return true
 	}
 	ip := net.ParseIP(strings.Trim(host, "[]"))
@@ -720,7 +761,7 @@ type NameAnswer struct {
 // handleName asks only on this computer: whoever reads through the proxy may
 // be somebody else, and could not answer.
 func (s *Server) handleName(w http.ResponseWriter, r *http.Request) {
-	if s.Name == nil || !loopbackHost(r.Host) || proxied(r) {
+	if s.Name == nil || !LoopbackHost(r.Host) || proxied(r) {
 		writeJSON(w, http.StatusOK, map[string]string{"ask": ""})
 		return
 	}
@@ -754,7 +795,7 @@ func writeError(w http.ResponseWriter, status int, err error) {
 	writeJSON(w, status, map[string]string{"error": err.Error()})
 }
 
-// Listen opens a listener on loopback. port 0 picks a free one.
-func Listen(port int) (net.Listener, error) {
-	return net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", port))
+// Listen opens a listener on host. port 0 picks a free one.
+func Listen(host string, port int) (net.Listener, error) {
+	return net.Listen("tcp", net.JoinHostPort(host, strconv.Itoa(port)))
 }

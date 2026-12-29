@@ -2,6 +2,8 @@ package cli
 
 import (
 	"encoding/json"
+	"io"
+	"log"
 	"maps"
 	"net/http"
 	"net/http/httptest"
@@ -858,6 +860,73 @@ func TestWebWritesUnderTheNameThePeopleListGivesNow(t *testing.T) {
 	}
 	if author := gitOut(t, ada, "log", "-1", "--format=%an", "refs/jaira/epics/later"); strings.TrimSpace(author) != "Ada Lovelace" {
 		t.Errorf("the epic's ref commit is authored by %q, want Ada Lovelace", author)
+	}
+}
+
+// The address to open: one the page answers. The loopback address when the
+// listener is on it or on every interface, else the host --allow-host names.
+func TestOpenHostTurnsAnUnspecifiedAddressIntoLoopback(t *testing.T) {
+	for _, c := range []struct{ bind, allow, want string }{
+		{"127.0.0.1", "", "127.0.0.1"},
+		{"127.0.0.1", "192.168.1.10", "127.0.0.1"},
+		{"127.0.0.2", "", "127.0.0.2"},
+		{"::1", "", "::1"},
+		{"0.0.0.0", "", "127.0.0.1"},
+		{"0.0.0.0", "192.168.1.10", "127.0.0.1"},
+		{"::", "", "127.0.0.1"},
+		{"localhost", "", "127.0.0.1"},
+		{"192.168.1.10", "192.168.1.10", "192.168.1.10"},
+		{"192.168.1.10", "board.example.ts.net", "board.example.ts.net"},
+	} {
+		if got := openHost(c.bind, c.allow); got != c.want {
+			t.Errorf("openHost(%q, %q) = %q; want %q", c.bind, c.allow, got, c.want)
+		}
+	}
+}
+
+// The command listens on loopback unless it is told otherwise.
+func TestWebListensOnLoopbackUnlessToldOtherwise(t *testing.T) {
+	f := newWebCmd().Flags().Lookup("bind")
+	if f == nil {
+		t.Fatal("no --bind")
+	}
+	if f.DefValue != "127.0.0.1" {
+		t.Errorf("--bind defaults to %q; want 127.0.0.1", f.DefValue)
+	}
+}
+
+// A bind on the network needs a name to answer: without one the command
+// fails, rather than opening a page the guard refuses. An empty bind is a
+// mistake, not every interface. And a name only this machine reaches is no
+// answer for a client on the network.
+func TestABindOnTheNetworkNeedsAHostToAnswer(t *testing.T) {
+	ada, _ := twoBoards(t)
+	for _, c := range []struct{ bind, allow, want string }{
+		{"", "", "--bind"},
+		{"0.0.0.0", "", "--allow-host"},
+		{"192.168.0.196", "", "--allow-host"},
+		{"0.0.0.0", "127.0.0.1", "--allow-host"},
+		{"192.168.0.196", "localhost", "--allow-host"},
+		{"0.0.0.0", "LOCALHOST", "--allow-host"},
+		{"0.0.0.0", "0.0.0.0", "--allow-host"},
+	} {
+		args := []string{"web", "--no-open", "--bind", c.bind}
+		if c.allow != "" {
+			args = append(args, "--allow-host", c.allow)
+		}
+		if out, err := runCLI(t, ada, args...); err == nil || !strings.Contains(err.Error(), c.want) {
+			t.Errorf("--bind %q --allow-host %q: %v\n%s", c.bind, c.allow, err, out)
+		}
+	}
+}
+
+// The page can be reached from the network, so the server lets no connection
+// linger: without a timeout a client holds one, a goroutine and a file
+// descriptor for as long as it likes.
+func TestTheServerLetsNoConnectionLinger(t *testing.T) {
+	hs := webServer(http.NotFoundHandler(), log.New(io.Discard, "", 0))
+	if hs.IdleTimeout == 0 || hs.ReadTimeout == 0 || hs.WriteTimeout == 0 {
+		t.Errorf("the server waits for ever: %+v", hs)
 	}
 }
 

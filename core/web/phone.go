@@ -50,9 +50,12 @@ type PhoneDecision struct {
 	Outcome *phone.Outcome `json:"outcome,omitempty"`
 }
 
-func (s *Server) handlePhone(w http.ResponseWriter, _ *http.Request) {
+func (s *Server) handlePhone(w http.ResponseWriter, r *http.Request) {
 	out := Phone{Now: time.Now().Unix(), SessionSeconds: int64(phone.SessionFor.Seconds()), Phones: [][]byte{}, Decisions: []PhoneDecision{}}
-	if s.Phones == nil || s.AllowHost == "" {
+	// The devices registered under the host and the decisions they made are
+	// for this machine: a page that reached the server from the network gets
+	// nothing, as it does for the name and the messages.
+	if s.Phones == nil || s.AllowHost == "" || !local(r) {
 		writeJSON(w, http.StatusOK, out)
 		return
 	}

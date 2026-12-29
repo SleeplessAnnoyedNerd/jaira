@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"net"
 	"net/http"
 	"os"
 	"os/exec"
@@ -41,12 +42,14 @@ var webFetchArgs = []string{"fetch", "--background", "--wait", webFetchEvery.Str
 
 func newWebCmd() *cobra.Command {
 	var port int
+	var bind string
 	var noOpen bool
 	var allowHost string
 	cmd := &cobra.Command{
 		Use:   "web",
 		Short: "Open the review portal in the browser: every project's open tickets by lane, its epics with their progress, and a form for a new ticket",
-		Long: `Starts a page on 127.0.0.1 and opens it in the browser. It shows every project
+		Long: `Starts a page on 127.0.0.1, or on the address --bind names, and opens it in
+the browser. It shows every project
 jaira knows, one at a time. The bar on the left has the project switcher, which
 lists them, each with how many tickets wait there for you, or why it cannot be
 opened, and below it the pages: Waiting, Messages, Overview and Board. On a phone the
@@ -178,15 +181,23 @@ prints its path when it starts.
 
 The page listens only on loopback and answers only requests that name a
 loopback host, so neither another machine nor another web site can reach it.
---allow-host <name> answers one more name, to read, so that a private
-proxy on the same machine can pass the page on to a phone or another computer:
+--bind <address> listens on that address instead, and needs --allow-host with
+it: a client on the network must name a host the page answers. --allow-host
+<name> answers one more name, to read, so that a private proxy on the same
+machine can pass the page on to a phone or another computer:
 
   jaira web --no-open --port 7420 --allow-host board.example.ts.net
   tailscale serve --bg 7420
 
-Everybody who reaches that proxy can read the boards of every project in the
+Or on the network itself, without a proxy: another machine then reads the
+board, and every change that comes from it is refused.
+
+  jaira web --no-open --bind 0.0.0.0 --allow-host 192.168.1.10
+
+Everybody who reaches that address can read the boards of every project in the
 switcher; every change that comes through it is refused, unless a registered
-device signed it: a decision, an answer, a new ticket, an assignee, a message.
+device signed it over https: a decision, an answer, a new ticket, an assignee,
+a message.
 
 A phone or a computer may decide there as well, once 'jaira web device add'
 registered it, for every project in the switcher: ok, fix or ticket on each
@@ -214,13 +225,29 @@ Stop it with Ctrl-C.`,
 				}
 				allowHost = name
 			}
+			// The brackets an address may carry are not part of it.
+			bind = strings.Trim(bind, "[]")
+			if bind == "" {
+				return fail(ExitUsage, "usage", "--bind: want an address, like 127.0.0.1 or 0.0.0.0")
+			}
+			if !web.LoopbackHost(bind) {
+				if allowHost == "" {
+					return fail(ExitUsage, "usage", "--bind %s needs --allow-host <name>: a client on the network must name a host the page answers, and --allow-host is where that is said", bind)
+				}
+				if web.LoopbackHost(allowHost) {
+					return fail(ExitUsage, "usage", "--bind %s and --allow-host %s do not go together: the page listens on the network, and a loopback host is no address another machine can reach", bind, allowHost)
+				}
+				if ip := net.ParseIP(allowHost); ip != nil && ip.IsUnspecified() {
+					return fail(ExitUsage, "usage", "--allow-host %s is no address a client types: name the one the network reaches", allowHost)
+				}
+			}
 			start, stateDir, err := webStart(cmd.ErrOrStderr())
 			if err != nil {
 				return err
 			}
-			l, err := web.Listen(port)
+			l, err := web.Listen(bind, port)
 			if err != nil {
-				return fail(ExitError, "listen", "cannot listen on 127.0.0.1:%d: %v", port, err)
+				return fail(ExitError, "listen", "cannot listen on %s:%d: %v", bind, port, err)
 			}
 			// A log that cannot be opened costs the record, not the page: the
 			// command warns and serves on, writing what it would have logged
@@ -236,10 +263,19 @@ Stop it with Ctrl-C.`,
 			}
 			hub := newWebHub(start, allowHost, logger)
 			defer hub.Close()
-			url := "http://" + l.Addr().String() + "/"
+			// The address to open: the port the listener got, and an address a
+			// browser can reach this machine by.
+			_, portOf, err := net.SplitHostPort(l.Addr().String())
+			if err != nil {
+				return fail(ExitError, "listen", "cannot read the address of the listener: %v", err)
+			}
+			url := "http://" + net.JoinHostPort(openHost(bind, allowHost), portOf) + "/"
 			fmt.Fprintf(cmd.OutOrStdout(), "jaira web: %s  (Ctrl-C to stop)\n", url)
 			if allowHost != "" {
-				fmt.Fprintf(cmd.OutOrStdout(), "jaira web: also answers requests for %s, read only; what waits for you: /waiting; to decide and write tickets there too: jaira web device add\n", allowHost)
+				fmt.Fprintf(cmd.OutOrStdout(), "jaira web: also answers requests for %s, read only; what waits for you: /waiting; a registered device decides and writes there too, when a proxy in front serves the page over https: jaira web device add\n", allowHost)
+			}
+			if !web.LoopbackHost(bind) {
+				fmt.Fprintf(cmd.OutOrStdout(), "jaira web: on another machine: http://%s:%s\n", allowHost, portOf)
 			}
 			if logPath != "" {
 				fmt.Fprintf(cmd.OutOrStdout(), "jaira web: log %s\n", logPath)
@@ -253,7 +289,7 @@ Stop it with Ctrl-C.`,
 
 			// Opens every project, and with that starts fetching it.
 			go hub.Projects()
-			hs := &http.Server{Handler: hub.Handler(), ReadHeaderTimeout: 10 * time.Second, ErrorLog: logger}
+			hs := webServer(hub.Handler(), logger)
 			served := make(chan error, 1)
 			go func() { served <- hs.Serve(l) }()
 
@@ -275,11 +311,46 @@ Stop it with Ctrl-C.`,
 			return nil
 		},
 	}
-	cmd.Flags().IntVar(&port, "port", 0, "port on 127.0.0.1 to listen on (default: a free one)")
+	cmd.Flags().IntVar(&port, "port", 0, "port to listen on (default: a free one)")
+	cmd.Flags().StringVar(&bind, "bind", "127.0.0.1", "address to listen on (default: 127.0.0.1); 0.0.0.0 listens on every interface, and needs --allow-host")
 	cmd.Flags().BoolVar(&noOpen, "no-open", false, "print the address but do not open a browser")
-	cmd.Flags().StringVar(&allowHost, "allow-host", "", "one more host name to answer, for reading and for what a registered device signs: the name a private proxy on this machine passes on")
+	cmd.Flags().StringVar(&allowHost, "allow-host", "", "one more host name to answer, for reading and for what a registered device signs: the name a private proxy on this machine passes on, or the address another machine on the network reaches")
 	cmd.AddCommand(newWebPhoneCmd(), newWebDecisionsCmd(), newWebAsksCmd())
 	return cmd
+}
+
+// webServer is the server the page runs on. The timeouts are there because
+// the page can be reached from the network: without them a client holds a
+// connection, a goroutine and a file descriptor for as long as it likes.
+func webServer(h http.Handler, logger *log.Logger) *http.Server {
+	return &http.Server{
+		Handler:           h,
+		ReadHeaderTimeout: 10 * time.Second,
+		ReadTimeout:       60 * time.Second,
+		WriteTimeout:      60 * time.Second,
+		IdleTimeout:       60 * time.Second,
+		ErrorLog:          logger,
+	}
+}
+
+// openHost is the address to open the page at: one the page answers, and
+// one the listener is on. The loopback address when the listener is on every
+// interface; the address itself when it is a loopback one; else the host
+// --allow-host names, the only other one the page answers.
+func openHost(bind, allowHost string) string {
+	if ip := net.ParseIP(bind); ip != nil {
+		if ip.IsUnspecified() {
+			return "127.0.0.1"
+		}
+		if ip.IsLoopback() {
+			return ip.String()
+		}
+		return allowHost
+	}
+	if strings.EqualFold(bind, "localhost") {
+		return "127.0.0.1"
+	}
+	return allowHost
 }
 
 // webStart is the board 'jaira web' was started in, which goes on the project

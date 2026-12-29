@@ -142,7 +142,7 @@ var (
 // signature: it came from another computer, or from another user of this one. The
 // port is open to every account here, and the messages are the person's alone.
 func ownMessages(r *http.Request) error {
-	if !loopbackHost(r.Host) || proxied(r) {
+	if !LoopbackHost(r.Host) || proxied(r) {
 		return errMessagesLocked
 	}
 	if !samePerson(r) {
