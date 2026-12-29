@@ -35,7 +35,7 @@ commits:
   - c5760d694
   - 833edfc14
 created-at: 2026-12-28T18:21:19Z
-updated-at: 2026-12-29T15:15:08Z
+updated-at: 2026-12-29T15:15:21Z
 claimed-by: CPSEGJ-1809251
 claimed-at: 2026-12-28T18:21:28Z
 updated-by: Dietmar Schinnerl
@@ -241,3 +241,10 @@ So the page now answers the addresses this machine has on the listener by itself
 Two limits this removes and one it leaves. Removed: the review's "a nonsense --allow-host prints an address that does not work", since the printed addresses no longer come from that flag at all. Removed: "--bind 192.168.0.196 --allow-host board.example.ts.net" printing a URL its own guard refused. Left: a bind to an address this machine does not have is still refused, by the listen itself (exit 1, "cannot assign requested address") rather than by a spelling check, which is where it belongs.
 
 What this widens, plainly: --bind 0.0.0.0 now answers reads on every interface, the docker bridges and the tailscale address among them, where before it answered one hand-typed name. To scope it, bind the one address wanted. Writes stay refused from all of them, and the peer rule, the closed phone state and the timeouts are untouched.
+- **2026-12-29 15:15 · Dietmar Schinnerl** — Two things the addresses have to be read by, not spelled.
+
+The listener says what it answers on, not the address that was asked for. Go opens a wildcard for 0.0.0.0 as a socket of both families, so the listener reports [::]:port and not 0.0.0.0:port. Measured here: bindv6only is 0, and a dial to the IPv4 and to the IPv6 address of this machine both succeed on a 0.0.0.0 listener, so the IPv6 line the command prints is one that answers. Where a kernel has no IPv6, Go reports 0.0.0.0 and the listener answers IPv4 alone, so the addresses are read off the listener and not off the flag.
+
+And an interface without a carrier keeps its address and reaches nothing. This machine has two such docker bridges, 172.18.0.1 and 172.20.0.1, in state DOWN with NO-CARRIER, and the first version of the fix printed both. Go says so itself: net.FlagRunning is clear on those two and set on every interface that works. An address is listed only when its interface is running, so five are printed here instead of seven, and a read naming one of the two answers 403.
+
+Said plainly, because it belongs here: the review of this fix by an agent with fresh context did not happen. That agent ran out of quota mid-way, on the very question of whether the IPv6 address answers on a 0.0.0.0 listener, and the answer is above and measured - but no second model has judged this commit, and the lane that says a second model must is not done.
