@@ -1,7 +1,7 @@
 ---
 id: 01MAYY5BJM2XXTCM04PNZBHHXD
 title: "jaira web: bind the page to an address of its own, so the internal LAN can read the board"
-status: review
+status: signoff
 ready: true
 creator: Dietmar Schinnerl
 assignee: Dietmar Schinnerl
@@ -32,7 +32,7 @@ blocked-by: []
 related: []
 commits: []
 created-at: 2026-12-28T18:21:19Z
-updated-at: 2026-12-29T16:50:54Z
+updated-at: 2026-12-29T17:24:33Z
 claimed-by: CPSEGJ-1809251
 claimed-at: 2026-12-28T18:21:28Z
 updated-by: Dietmar Schinnerl
@@ -62,8 +62,8 @@ review-verdict-gaps: |-
   note: limit: an interface that is up but not routed to the peer is printed all the same - the command cannot tell
   note: edge: --bind ip6-localhost --allow-host 127.0.0.1 is refused though the listener would be on loopback, for the refusal decides from the spelling of --bind; the owner cut that class on 2026-12-29, and the cost is a needless refusal
 review-check: "1. cd ~/Documents/Work/Projects/VolaTec/jaira && go run ./cmd/jaira web --no-open --bind 0.0.0.0 --port 7420\n   It prints one line per address of this machine, each \"on another machine: http://<address>:7420/ (read only)\".\n2. On another machine of the same network, open that address: the board comes up with its tickets and its epics.\n3. On that page, fill in \"New ticket\" and send it: the write is refused - the page says the address only reads - and no ticket appears on the board.\n4. On the machine the command runs on, open http://127.0.0.1:7420/ : the board comes up and the same form sends a ticket that appears.\n5. Ctrl-C stops the command."
-given-back: 0 before round 3
-question: "limit of eight readings: the last one found a blocker, a write through a proxy on this machine, which is fixed and measured with a forwarder, and the review after it found no blocker. I would take the change as it stands with the limits named in review-gaps, and let the hand-check in review-check be the last word rather than a ninth reading."
+given-back: 0 before round 4
+question: ""
 ---
 
 # jaira web: bind the page to an address of its own, so the internal LAN can read the board
@@ -257,3 +257,4 @@ A write was allowed when the peer of the connection was this machine. A proxy in
 Both halves are needed, and the fix says so: the peer says the request came from this machine, and the host it names has to be an address this machine answers on - the name a proxy serves is not an address of this machine - so that the name does not carry a write through.
 
 The same review found: an address is compared as an address and not as text, so an IPv6 address written out in full and a name with a trailing dot are the same address; an address is printed only when its interface has a carrier, a specific bind included; the command now says so when this machine has no address on a network at all; the guard's comment said a guarantee it did not give; and the docs, the help and the release note said "listens only on loopback" where that is no longer true. All fixed, and the main allow-host test now makes the connection a proxy makes, so that it exercises the way the server really answers.
+- **2026-12-29 17:24 · Dietmar Schinnerl** — decision (Dietmar Schinnerl 2026-12-29): hunt: the limit of eight readings is accepted. The change is taken as it stands, with the limits named in the review-gaps - the forwarder that rewrites the host to a loopback one, the event stream, the phone module's origin, the interface up but not routed - and no ninth reading is run. The person ticks the definition-of-done item that wants the board opened from another machine.
