@@ -572,12 +572,52 @@ func TestAllowHostReadsAndNeverWrites(t *testing.T) {
 			for i := 0; i+1 < len(c.hdr); i += 2 {
 				r.Header.Set(c.hdr[i], c.hdr[i+1])
 			}
+			// The connection a proxy on this machine makes: the peer is this
+			// machine and the connection landed on loopback.
+			r.RemoteAddr = "127.0.0.1:54321"
+			r = r.WithContext(context.WithValue(r.Context(), http.LocalAddrContextKey,
+				&net.TCPAddr{IP: net.ParseIP("127.0.0.1"), Port: 7420}))
 			w := httptest.NewRecorder()
 			(&Server{Source: src, AllowHost: c.allow}).Handler().ServeHTTP(w, r)
 			if w.Code != c.want {
 				t.Fatalf("%d %s; want %d", w.Code, w.Body, c.want)
 			}
 			if c.want == 403 && len(src.assigned) != 0 {
+				t.Fatalf("refused, yet written: %v", src.assigned)
+			}
+		})
+	}
+}
+
+// A proxy in front on this machine passes a write on under the name it
+// serves. That name is not an address of this machine, so the write is
+// refused, whether or not the proxy says where the request came from.
+func TestAWriteThroughAProxyOnThisMachineIsRefused(t *testing.T) {
+	const proxy = "board.example.ts.net"
+	for _, c := range []struct {
+		name string
+		hdr  []string
+		want int
+	}{
+		{"a proxy that says nothing", nil, 403},
+		{"a proxy that says where the request came from", []string{"X-Forwarded-For", "100.64.0.7"}, 403},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			src := &fakeSource{}
+			r := httptest.NewRequest("POST", "/api/epics/login/tickets", strings.NewReader(`{"id":"B"}`))
+			r.Host = proxy
+			r.RemoteAddr = "127.0.0.1:54321"
+			for i := 0; i+1 < len(c.hdr); i += 2 {
+				r.Header.Set(c.hdr[i], c.hdr[i+1])
+			}
+			r = r.WithContext(context.WithValue(r.Context(), http.LocalAddrContextKey,
+				&net.TCPAddr{IP: net.ParseIP("127.0.0.1"), Port: 7420}))
+			w := httptest.NewRecorder()
+			(&Server{Source: src, AllowHost: proxy}).Handler().ServeHTTP(w, r)
+			if w.Code != c.want {
+				t.Fatalf("%d %s; want %d", w.Code, w.Body, c.want)
+			}
+			if len(src.assigned) != 0 {
 				t.Fatalf("refused, yet written: %v", src.assigned)
 			}
 		})

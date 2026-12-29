@@ -179,12 +179,13 @@ Every answer with an error, every failed fetch or push and every crash is
 written with its time and cause to a log outside the repository; the command
 prints its path when it starts.
 
-The page listens only on loopback and answers only requests that name a
-loopback host, so neither another machine nor another web site can reach it.
---bind <address> listens on that address instead, and 0.0.0.0 on every
-interface. A listener on the network answers the addresses this machine has on
-it, and the command prints each one as an address to type there: another
-machine reads the board, and every change that comes from it is refused.
+By default the page listens only on loopback and answers only requests that
+name a loopback host, so neither another machine nor another web site can
+reach it. --bind <address> listens on that address instead, and 0.0.0.0 on
+every interface. A listener on the network answers the address a client
+reached it by, and the command prints the addresses this machine has on it:
+another machine reads the board, and every change that comes from it is
+refused.
 
   jaira web --no-open --bind 0.0.0.0
 
@@ -277,6 +278,9 @@ Stop it with Ctrl-C.`,
 			// One line each, so any of them is one to copy.
 			for _, a := range own {
 				fmt.Fprintf(cmd.OutOrStdout(), "jaira web: on another machine: http://%s/  (read only)\n", net.JoinHostPort(a, portOf))
+			}
+			if len(own) == 0 && !web.LoopbackHost(bind) {
+				fmt.Fprintf(cmd.OutOrStdout(), "jaira web: this machine has no address on a network, so nothing reaches the page from another one\n")
 			}
 			if allowHost != "" {
 				fmt.Fprintf(cmd.OutOrStdout(), "jaira web: also answers requests for %s, read only; what waits for you: /waiting; a registered device decides and writes there too, when a proxy in front serves the page over https: jaira web device add\n", allowHost)

@@ -462,8 +462,8 @@ func (s *Server) guard(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		reads := r.Method == http.MethodGet || r.Method == http.MethodHead
 		// A host name is the client's to choose: only the connection says
-		// whether the request came from this machine. A request from the
-		// network that names a loopback host is refused, whoever it is.
+		// whether the request came from this machine. A request whose peer
+		// is another machine and that names a loopback host is refused.
 		if LoopbackHost(r.Host) && !local(r) {
 			writeError(w, http.StatusForbidden, errNotLocal)
 			return
@@ -473,11 +473,9 @@ func (s *Server) guard(next http.Handler) http.Handler {
 				http.Error(w, "jaira web does not answer for this host", http.StatusForbidden)
 				return
 			}
-			// A write comes from this machine, or it is refused: the peer of
-			// the connection says so, not the host the client names. A
-			// listener on one address of this machine is reached from here
-			// too, and the person at the keyboard writes there.
-			if !reads && !signedPaths[r.URL.Path] && !local(r) {
+			// A write comes from this machine, under an address this machine
+			// answers on, or it is refused.
+			if !reads && !signedPaths[r.URL.Path] && !writable(r) {
 				writeError(w, http.StatusForbidden, errReadOnlyHost)
 				return
 			}
@@ -542,11 +540,21 @@ func hostOf(addr string) string {
 	return host
 }
 
-// readOnly reports whether a write may not go through: it came from another
-// machine, the peer of the connection says so, or it came in through the proxy
-// AllowHost is for.
+// readOnly reports whether a write may not go through: it did not come from
+// this machine under an address of this machine, or it came in through the
+// proxy AllowHost is for.
 func (s *Server) readOnly(r *http.Request) bool {
-	return !local(r) || s.AllowHost != "" && proxied(r)
+	return !writable(r) || s.AllowHost != "" && proxied(r)
+}
+
+// writable says whether a write may go through: it comes from this machine,
+// the peer of the connection says so, and it names an address this machine
+// answers on. Both, because a proxy in front passes a write on under the name
+// it serves, and that name is not an address of this machine - without the
+// second half a proxy with no forwarding header of its own would open the
+// write path for everybody who reaches it.
+func writable(r *http.Request) bool {
+	return local(r) && (LoopbackHost(r.Host) || ownAddress(r))
 }
 
 func proxied(r *http.Request) bool {
@@ -572,8 +580,19 @@ func ownAddress(r *http.Request) bool {
 	if !ok {
 		return false
 	}
-	// An IPv6 address is hex, and whoever types it may spell it in either case.
-	return strings.EqualFold(hostOf(own.String()), hostOf(r.Host))
+	return sameAddress(hostOf(own.String()), hostOf(r.Host))
+}
+
+// sameAddress says whether two hosts are one address: an IPv6 address may be
+// written out in full and in either case, and a name may carry a trailing dot.
+func sameAddress(a, b string) bool {
+	a = strings.TrimSuffix(a, ".")
+	b = strings.TrimSuffix(b, ".")
+	if ip := net.ParseIP(a); ip != nil {
+		other := net.ParseIP(b)
+		return other != nil && ip.Equal(other)
+	}
+	return strings.EqualFold(a, b)
 }
 
 // ParseAllowHost checks the name for Server.AllowHost: a bare host name or IP
@@ -845,21 +864,40 @@ func OwnAddresses(l net.Listener) []string {
 	if ip != nil && ip.IsLoopback() {
 		return nil
 	}
+	running := runningAddresses()
 	if ip != nil && !ip.IsUnspecified() {
 		if ip.IsLinkLocalUnicast() {
 			return nil // no other machine types it without the zone
 		}
-		return []string{ip.String()}
+		for _, a := range running {
+			if a.Equal(ip) {
+				return []string{ip.String()}
+			}
+		}
+		return nil // an interface without a carrier reaches nothing
 	}
+	// A wildcard: every address of the machine, one per network it is on.
 	ipv4only := ip != nil && ip.To4() != nil
+	own := make([]string, 0, len(running))
+	for _, a := range running {
+		if ipv4only && a.To4() == nil {
+			continue
+		}
+		own = append(own, a.String())
+	}
+	return own
+}
+
+// runningAddresses are the addresses of this machine on interfaces that have a
+// carrier: one without keeps its address and reaches nothing, a bridge no
+// container is on, say.
+func runningAddresses() []net.IP {
 	ifaces, err := net.Interfaces()
 	if err != nil {
 		return nil
 	}
-	own := make([]string, 0, len(ifaces))
+	var out []net.IP
 	for _, iface := range ifaces {
-		// An interface without a carrier keeps its address and reaches
-		// nothing: a bridge no container is on, say.
 		if iface.Flags&net.FlagRunning == 0 {
 			continue
 		}
@@ -872,11 +910,8 @@ func OwnAddresses(l net.Listener) []string {
 			if !ok || n.IP.IsLoopback() || n.IP.IsLinkLocalUnicast() || n.IP.IsUnspecified() {
 				continue
 			}
-			if ipv4only && n.IP.To4() == nil {
-				continue
-			}
-			own = append(own, n.IP.String())
+			out = append(out, n.IP)
 		}
 	}
-	return own
+	return out
 }
