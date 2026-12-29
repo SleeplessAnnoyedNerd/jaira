@@ -1,7 +1,7 @@
 ---
 id: 01MAYY5BJM2XXTCM04PNZBHHXD
 title: "jaira web: bind the page to an address of its own, so the internal LAN can read the board"
-status: review
+status: in-progress
 ready: true
 creator: Dietmar Schinnerl
 assignee: Dietmar Schinnerl
@@ -52,8 +52,8 @@ review-summary: |-
   Around that: the address the command opens is one the page answers, the flag combinations that contradict each other are usage errors, the server got read, write and idle timeouts so a client from the network cannot hold a connection open, "localhost" is compared case-insensitively, and the release note and docs/COMMANDS.md tell the reader what changed.
 
   Read whole: core/web/web.go, messages.go, phone.go, hub.go, write.go, waiting.go, internal/cli/web.go and the tests they carry; the whole branch, including the two commits the ticket does not name - 8fc2016ce regenerates the board files and carries no source, aa70b1007 and e55280a0f carry the two bug hunts' repairs. Left alone, standing on the note of 2026-12-29 08:19: the phone state still goes to every account of this machine (core/web/phone.go:58, blame 061a8fb4af, before this ticket). Not checked: a rogue device registration - the one-time code is five random bytes with five tries - and a second Unix account on this machine.
-round: 2
-back-from: critique
+round: 3
+back-from: review
 back-by: lane
 back-count: 1
 review-gaps: |-
