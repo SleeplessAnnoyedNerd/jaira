@@ -33,7 +33,7 @@ related: []
 commits:
   - 7bf5b46b8
 created-at: 2026-12-28T18:21:19Z
-updated-at: 2026-12-28T18:53:00Z
+updated-at: 2026-12-29T07:27:04Z
 claimed-by: CPSEGJ-1809251
 claimed-at: 2026-12-28T18:21:28Z
 updated-by: Dietmar Schinnerl
@@ -95,3 +95,8 @@ Proved from a container on the docker bridge, a peer that is another machine: a 
 - **2026-12-28 18:46 · Dietmar Schinnerl** — worked: in-progress on minimax-m3 high (by jaira move)
 - **2026-12-28 18:48 · Dietmar Schinnerl** — An empty --bind is a plausible typo (--bind=), and today it would listen on every interface while printing an address no browser can open ("http://:7420/"). An empty bind should mean the default, 127.0.0.1. Small, but it belongs with the flag reading.
 - **2026-12-28 18:53 · Dietmar Schinnerl** — critique: (1) core/web/web.go:457 - the new `if !local(r)` write check is unreachable; the check at :436 already refuses every request naming a loopback host whose peer is not local, and a write naming a non-loopback host returns at :446, so at :457 the host always names loopback and the peer is always local. Delete the branch; :436 stays the one peer rule. (2) internal/cli/web.go:242 - `--bind <a specific address>` without `--allow-host` prints and opens http://<address>:<port>/, but the page answers only the host --allow-host names (core/web/web.go:441): measured, the printed URL answers 403 jaira web answers only on 127.0.0.1 and 127.0.0.1 is not bound any more, so no page is reachable. Either let the bound address be the answered host, or refuse the combination where the flags are checked at :207 - which of the two changes who may read the board is the user to weigh. (3) internal/cli/web.go:218 - an empty `--bind` is not refused: net.Listen on an empty host listens on every interface (measured: the LAN address answered 403) and the printed address http://:port/ cannot be opened. Check the flag where --allow-host is checked at :207 and fail with a usage error.
+- **2026-12-29 07:27 · Dietmar Schinnerl** — critique: three findings, recorded in review-summary.
+- core/web/web.go:457 the second local(r) check in the write branch can never fire - the check at :436 already refuses every request naming a loopback host whose peer is not local, and a write naming a non-loopback host returns at :446. Deleted the branch; :436 stays the one peer rule.
+- internal/cli/web.go an empty --bind listened on every interface and printed an address no browser can open. Now a usage error, beside the --allow-host check.
+- internal/cli/web.go --bind <a specific address> without --allow-host prints and opens a page the guard refuses: the page answers only the host --allow-host names, and the loopback address is not bound any more. Two ways out, and the choice is the user's: let the bound address be the answered host, or refuse the combination and keep the board private until a host is named.
+Also fixed in docs/COMMANDS.md: the new sentence used a hyphen where the row uses an em dash.
