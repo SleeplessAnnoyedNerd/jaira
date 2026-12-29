@@ -33,7 +33,7 @@ related: []
 commits:
   - 7bf5b46b8
 created-at: 2026-12-28T18:21:19Z
-updated-at: 2026-12-29T07:32:30Z
+updated-at: 2026-12-29T07:32:31Z
 claimed-by: CPSEGJ-1809251
 claimed-at: 2026-12-28T18:21:28Z
 updated-by: Dietmar Schinnerl
@@ -59,7 +59,7 @@ back-count: 1
 - [x] A client naming a host that is not loopback is answered for reading when --allow-host names it, and refused otherwise; a write from such a client stays refused.
   proof: core/web/web_test.go TestAllowHostReadsAndNeverWrites (unchanged, still green); over the network: GET /p/<key>/api/tickets 200, POST /p/<key>/api/tickets 403 'this address only reads'; over loopback the same POST reaches the handler (400, body missing fields)
 - [x] jaira web --bind 0.0.0.0 without --allow-host is refused with a usage error; with it, it says what to type on the other machine.
-  proof: internal/cli/web.go startup output; ./jaira web --bind 0.0.0.0 --allow-host 192.168.0.196 --no-open prints 'on another machine: http://192.168.0.196:7421'
+  proof: internal/cli/web.go: the refusal at the flag checks, and the startup line; ./jaira web --bind 0.0.0.0 --no-open -> 'jaira web: --bind 0.0.0.0 needs --allow-host <name>' exit 2; with --allow-host 192.168.0.196 it prints 'on another machine: http://192.168.0.196:7421'
 - [x] A test shows the listener takes the address it is given, and that the allow-host path still reads and refuses the write.
   proof: core/web/web_test.go TestListenTakesTheAddressItIsGiven, TestAListenerOnEveryInterfaceAnswersFromTheNetwork, TestAllowHostReadsAndNeverWrites, TestARequestFromTheNetworkIsNotThisMachine
 - [x] the tests that cover the change are green; a release note under core/release/notes/
