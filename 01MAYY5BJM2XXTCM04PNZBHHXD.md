@@ -42,7 +42,7 @@ commits:
   - 85d63f68a
   - 688103afe
 created-at: 2026-12-28T18:21:19Z
-updated-at: 2026-12-29T12:34:48Z
+updated-at: 2026-12-29T12:34:49Z
 claimed-by: CPSEGJ-1809251
 claimed-at: 2026-12-28T18:21:28Z
 updated-by: Dietmar Schinnerl
@@ -83,8 +83,8 @@ review-check: |-
   2. on another machine of the LAN, open that address in a browser - the board shows the project's tickets and epics
   3. on the same page, fill in "New ticket" and send it - the page refuses it because the address only reads, and jaira list in the folder of step 1 shows no new ticket
   4. on the other machine, curl -H "Host: 127.0.0.1" http://192.168.1.10:<port>/api/projects - the answer is 403 with "this request does not come from this machine"
-  5. cd ~/Documents/Work/Projects/VolaTec/jaira && go run ./cmd/jaira web --no-open --bind 0.0.0.0 - it refuses with "--bind 0.0.0.0 needs --allow-host <name>" and exits 2
-  6. cd ~/Documents/Work/Projects/VolaTec/jaira && go test ./core/web -run 'TestARequestFromTheNetworkIsNotThisMachine|TestListenTakesTheAddressItIsGiven|TestThePhoneStateGoesOnlyToThisMachine' - ok
+  5. on the other machine, open the project's api/phone under the same address (the project key stands in the page address as ?project=...) - the answer holds no device and no decision
+  6. cd ~/Documents/Work/Projects/VolaTec/jaira && go test ./core/web ./internal/cli - green
 ---
 
 # jaira web: bind the page to an address of its own, so the internal LAN can read the board
