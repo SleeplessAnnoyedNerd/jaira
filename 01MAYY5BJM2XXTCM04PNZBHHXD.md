@@ -34,7 +34,7 @@ commits:
   - 7bf5b46b8
   - 4a15ff09c
 created-at: 2026-12-28T18:21:19Z
-updated-at: 2026-12-29T07:32:44Z
+updated-at: 2026-12-29T07:37:57Z
 claimed-by: CPSEGJ-1809251
 claimed-at: 2026-12-28T18:21:28Z
 updated-by: Dietmar Schinnerl
@@ -49,6 +49,7 @@ round: 2
 back-from: critique
 back-by: lane
 back-count: 1
+review-gaps: "folded the address splitting into one helper: hostOf in core/web/web.go now serves allowedHost and LoopbackHost, which each had their own copy; nothing else in the diff carried its weight in nothing"
 ---
 
 # jaira web: bind the page to an address of its own, so the internal LAN can read the board
