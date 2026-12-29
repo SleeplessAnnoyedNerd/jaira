@@ -33,7 +33,7 @@ related: []
 commits:
   - bec287439
 created-at: 2026-12-28T18:21:19Z
-updated-at: 2026-12-29T14:56:03Z
+updated-at: 2026-12-29T14:56:38Z
 claimed-by: CPSEGJ-1809251
 claimed-at: 2026-12-28T18:21:28Z
 updated-by: Dietmar Schinnerl
@@ -230,3 +230,12 @@ What moved: upstream is BeMuCa/jaira again; origin is the fork SleeplessAnnoyedN
 Why one commit and not seventeen: six of them were the address-spelling class that a later one cut, and one regenerated AGENTS.md, CLAUDE.md and .jaira/lanes for 0.8.7 that upstream had already regenerated itself. Replaying them meant resolving the same conflicts repeatedly in code the cut deletes. Upstream's board files are kept, jaira is at 0.8.8, and 'jaira update --dry-run' has nothing to write, so no board file here is out of step.
 
 Checked again on the new base, because those three endpoints did not exist when this was reviewed: handleEvents sets its own write deadline per send, so the event stream outlives the WriteTimeout this change adds - 90s measured on this build and on upstream's, both still open at the cut. GET /api/away is a read the guard lets through to a client on the network, and ownMessages answers it {"read_only": true} for a host that is not loopback, so where the person is stays theirs. POST /api/away/set is refused there with 403 like every other write. From a container on the docker bridge, which is another machine: reads naming the allowed host 200, every write 403, a request claiming Host 127.0.0.1 403, GET /api/phone empty. The whole suite ran green over the collapsed branch, 49 packages ok with -race.
+- **2026-12-29 14:56 · Dietmar Schinnerl** — The person ran the shipped command and the line it printed was wrong: "--bind 0.0.0.0 --allow-host 192.168.0.58" said "on another machine: http://192.168.0.58:41809", and this machine has no such address, it is 192.168.0.196. The line echoed --allow-host back as though the flag said something about this machine, and nothing checked that it did.
+
+Beneath that was an incoherence, not a printing slip. --allow-host is one name, but a wildcard listener is on every address this machine has - six here, three of them docker bridges, one tailscale - so most of the URLs a person would naturally type answered 403. And --allow-host cannot become a list: it is also the WebAuthn origin (phone.OriginOf) and the key registered devices are stored under (Phones.Register), and a signature is for exactly one origin. That is why the obvious ask, comma-separated hosts, is the wrong fix.
+
+So the page now answers the addresses this machine has on the listener by itself. OwnAddresses enumerates them for a wildcard bind and returns the bind for a specific one, Server.Addresses carries them, and allowedHost reads that list beside AllowHost. --bind on the network needs no --allow-host any more, and the command prints one line per address it really has. --allow-host goes back to being only what it was for, the name a proxy on this machine passes on, and the phone keeps its single origin. The refusal text went with it: "answers only on 127.0.0.1" was no longer true of a page that answers six addresses.
+
+Two limits this removes and one it leaves. Removed: the review's "a nonsense --allow-host prints an address that does not work", since the printed addresses no longer come from that flag at all. Removed: "--bind 192.168.0.196 --allow-host board.example.ts.net" printing a URL its own guard refused. Left: a bind to an address this machine does not have is still refused, by the listen itself (exit 1, "cannot assign requested address") rather than by a spelling check, which is where it belongs.
+
+What this widens, plainly: --bind 0.0.0.0 now answers reads on every interface, the docker bridges and the tailscale address among them, where before it answered one hand-typed name. To scope it, bind the one address wanted. Writes stay refused from all of them, and the peer rule, the closed phone state and the timeouts are untouched.
