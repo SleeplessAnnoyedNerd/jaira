@@ -1,7 +1,7 @@
 ---
 id: 01MAYY5BJM2XXTCM04PNZBHHXD
 title: "jaira web: bind the page to an address of its own, so the internal LAN can read the board"
-status: critique
+status: optimize
 ready: true
 creator: Dietmar Schinnerl
 assignee: Dietmar Schinnerl
