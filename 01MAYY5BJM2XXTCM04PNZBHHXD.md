@@ -32,7 +32,7 @@ blocked-by: []
 related: []
 commits: []
 created-at: 2026-12-28T18:21:19Z
-updated-at: 2026-12-29T15:15:33Z
+updated-at: 2026-12-29T15:30:29Z
 claimed-by: CPSEGJ-1809251
 claimed-at: 2026-12-28T18:21:28Z
 updated-by: Dietmar Schinnerl
@@ -95,7 +95,7 @@ given-back: 0 before round 3
 - [ ] seen by a person: the board opened from another machine on the LAN reads the tickets and epics, and its new-ticket form writes nothing
 - [x] a client from the network that claims a loopback host is refused, and a write from the network is refused whatever it claims
   proof: core/web/web.go local() and the guard (core/web/web.go:430); core/web/web_test.go TestARequestFromTheNetworkIsNotThisMachine; from a container on the docker bridge: Host: 127.0.0.1 -> 403, Host: <allowed> -> 200 read and 403 write
-- [x] a client on the network reads the board and nothing else: no name, no messages, no phone state, no write
+- [x] a client on the network reads the board and nothing else: no messages, no phone state, no whereabouts, no write. The name it sees is the assignee on the tickets, which is the board's own
   proof: core/web/web_test.go TestARequestFromTheNetworkIsNotThisMachine and TestThePhoneStateGoesOnlyToThisMachine; measured from a container on the docker bridge: the phone state answers {"host":""} and every write answers 403
 
 ## Options
