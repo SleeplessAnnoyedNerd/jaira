@@ -35,7 +35,7 @@ commits:
   - 4a15ff09c
   - fb2611c34
 created-at: 2026-12-28T18:21:19Z
-updated-at: 2026-12-29T07:38:06Z
+updated-at: 2026-12-29T07:39:12Z
 claimed-by: CPSEGJ-1809251
 claimed-at: 2026-12-28T18:21:28Z
 updated-by: Dietmar Schinnerl
@@ -51,6 +51,7 @@ back-from: critique
 back-by: lane
 back-count: 1
 review-gaps: "folded the address splitting into one helper: hostOf in core/web/web.go now serves allowedHost and LoopbackHost, which each had their own copy; nothing else in the diff carried its weight in nothing"
+test-verdict: "gates: go build ./... and go vet ./... clean; go test ./core/web ./internal/cli green; go test ./internal/wintrap and go test ./core/role -run TestEveryInstalledFileIsAShippedVersion green. demand: item 1 - core/web/web.go Listen takes the address, internal/cli/web.go --bind defaults to 127.0.0.1 and openHost prints an address a browser can open; TestListenTakesTheAddressItIsGiven and TestOpenHostTurnsAnUnspecifiedAddressIntoLoopback. item 2 - TestAllowHostReadsAndNeverWrites; from a container on the docker bridge a read naming the allowed host answers 200 and a write answers 403. item 3 - 'jaira web --bind 0.0.0.0 --no-open' exits 2 with '--bind 0.0.0.0 needs --allow-host'; with --allow-host it prints 'on another machine: http://192.168.0.196:7440'. item 4 - the three tests in core/web/web_test.go. item 5 - the runs above and core/release/notes/ZBHHXD.md. item 7 - TestARequestFromTheNetworkIsNotThisMachine; from the container a request claiming Host: 127.0.0.1 answers 403, a read and a write alike. item 6 is left for the person: it wants the board opened from another machine on the LAN. function: the normal case - the binary bound to 0.0.0.0 answers a read from another machine with 200. failure paths - a write from there answers 403, a request claiming a loopback host answers 403, and the command refuses '--bind 0.0.0.0' without '--allow-host' with exit 2. The change writes nothing of its own, so two writers at once have nothing to collide over. The whole suite over the branch runs once before a person accepts, not here."
 ---
 
 # jaira web: bind the page to an address of its own, so the internal LAN can read the board
