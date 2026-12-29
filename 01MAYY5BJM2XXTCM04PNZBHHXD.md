@@ -42,7 +42,7 @@ commits:
   - 85d63f68a
   - 688103afe
 created-at: 2026-12-28T18:21:19Z
-updated-at: 2026-12-29T12:30:35Z
+updated-at: 2026-12-29T12:34:45Z
 claimed-by: CPSEGJ-1809251
 claimed-at: 2026-12-28T18:21:28Z
 updated-by: Dietmar Schinnerl
@@ -51,17 +51,15 @@ outcome-why: the board could not be reached from another machine at all
 outcome-resolves: "a client on the internal LAN can read the board, read only"
 executed-by: minimax-m3 high
 review-summary: |-
-  Delta review from c1fed467a, the commit the second round ended on: 693cf7d56 is the third bug hunt's repair. It changes the command's address handling and nothing else; the guard, the peer rule and the rest of the branch are untouched and were read whole in the first round.
+  Full review of the branch end 688103afe: it is c1fed467a's code - the state the second round accepted - with one gofmt line in core/web/web_test.go added, and the six commits between (the spelling class and the listener-based decision) cut out again by the person on 2026-12-29.
 
-  What it does: the command no longer decides from the spelling of --bind whether the bind is on the network, and no longer derives the address to open from the spelling either - it takes both from the listener (l.Addr()). The brackets an address may carry are trimmed before it is used, so --bind [::1] listens where it says. The wildcard check knows every spelling now (00.0.0.0 as well as 0.0.0.0) and runs before the listener. The release note's third line says that the command opens the page here on loopback and prints the address another machine is to type.
+  What ships: jaira web listens on the address --bind names and the default stays 127.0.0.1; a bind on the network needs --allow-host, and the name must not be one only this machine reaches; the guard decides by the peer of the connection and not by the host the client names, so a request from the network that claims a loopback host is refused and nothing from there writes; a client on the network reads the board and nothing else - no name, no messages, no phone state, no write; the server has read, write and idle timeouts; the address printed is the one the listener is on; the startup line names the proxy that serves the page over https.
 
-  It holds up. Measured with the binary built from HEAD: --bind 127.0.0.1, --bind 127.0.0.2, --bind ::1, --bind [::1], --bind localhost, --bind 0.0.0.0, --bind :: and --bind <the address of this machine on the LAN> each print an address that answers 200, and the refusals answer exit 2 with the messages of before: a bind on the network without --allow-host, a bind on the network with a loopback --allow-host, an --allow-host that no client types, and an empty --bind.
+  Measured with the binary built from the branch end: --bind 127.0.0.1, --bind 127.0.0.2, --bind ::1, --bind localhost and --bind 0.0.0.0 with a name each print an address that answers 200; a network bind without a name, a network bind with a loopback name, a name that is the wildcard and an empty --bind are refused with exit 2; the address printed for another machine is the name --allow-host gives.
 
-  Nothing of the second round is broken: the address printed is still the one the listener is on, the startup line still names the proxy in front, and the release note still says that a client on the network reads the board and writes nothing. Definition-of-done item 1 holds again - in the first round the words did not fail, the code did.
+  The cut and what it leaves: a name is taken as it is written now, so --allow-host 255.255.255.255 is accepted and printed as the address another machine is to type - the price the cut commit states. Two texts still describe the wider rule that was cut: the release note and docs/COMMANDS.md promise that a name no client can reach is refused, and after the cut only a loopback name and the wildcard are.
 
-  Two things it leaves: a refused command now writes the board into the project list before it refuses, and the refusal of an --allow-host that no client types now stands without --bind as well, which the release note still ties to --bind.
-
-  Tests: go test ./core/web (uncached) and go test ./internal/cli -run 'Web|Listen|OpenHost|Bind|Connection|AllowHost|Phone|Wildcard' green, go test ./internal/wintrap and go test ./core/role -run '^TestEveryInstalledFileIsAShippedVersion$' green.
+  Definition of done: items 1, 2, 3, 4, 5, 7 and 8 hold on the code as it ships; item 6 (seen by a person) is open and is a step of the review-check. Item 1 holds again - in the first round the words never failed, the code did.
 round: 3
 back-from: review
 back-by: lane
