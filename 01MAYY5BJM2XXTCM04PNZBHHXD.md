@@ -38,7 +38,7 @@ commits:
   - aa70b1007
   - c1fed467a
 created-at: 2026-12-28T18:21:19Z
-updated-at: 2026-12-29T09:38:56Z
+updated-at: 2026-12-29T09:57:08Z
 claimed-by: CPSEGJ-1809251
 claimed-at: 2026-12-28T18:21:28Z
 updated-by: Dietmar Schinnerl
@@ -186,3 +186,4 @@ Also fixed in docs/COMMANDS.md: the new sentence used a hyphen where the row use
 - the release note still said the page is opened on the bind address; it says it serves there now.
 - the "on another machine" line built its URL by hand, so an IPv4-mapped IPv6 name came out as no URL. It is built with net.JoinHostPort now.
 Left standing: with a taken port the command exits 1 "cannot listen" where it used to exit 2 with the usage error - the refusals need the address the listener took, and the listener needs the port. The port error is the more immediate one.
+- **2026-12-29 09:57 · Dietmar Schinnerl** — bughunt: change: blocker: internal/cli/web.go:240 (the helper it asks, web.LoopbackHost at core/web/web.go:547) - class: the refusal that keeps a loopback host out of a bind on the network decides by the spelling of the name, while a resolver reads more spellings of the same address, so the canonical spelling is refused and the others slip through; example: jaira web --no-open --bind 0.0.0.0 --allow-host 127.0.0.1 is refused with exit 2 (a loopback host is no address another machine can reach), while jaira web --no-open --bind 0.0.0.0 --allow-host 127.1 is accepted and prints on another machine: http://127.1:<port>; getaddrinfo reads 127.1, 2130706433, 0177.0.0.1 and 127.000.000.001 as 127.0.0.1, so on the other machine that address names its own loopback - from a container on the docker bridge, curl on the printed address gives exit 7 (Failed to connect to 127.0.0.1:<port>) while the real LAN address with the same Host header answers 200; the definition of done item 3 (it says what to type on the other machine) is false for these spellings; blame: the refusal is 693cf7d56 (names the ticket) and the strict parse it relies on is e34498d014 (2026-10-14) - the command asked no such question before this ticket, so the new call reaches the old helper with a name it never got before; ran: the binary built from HEAD (ca83f3cab), getent hosts, curl, and a container on the docker bridge, exit codes checked
