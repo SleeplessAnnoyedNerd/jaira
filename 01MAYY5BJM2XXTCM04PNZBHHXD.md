@@ -43,7 +43,7 @@ commits:
   - 688103afe
   - 52a0f41d8
 created-at: 2026-12-28T18:21:19Z
-updated-at: 2026-12-29T12:42:49Z
+updated-at: 2026-12-29T14:08:33Z
 claimed-by: CPSEGJ-1809251
 claimed-at: 2026-12-28T18:21:28Z
 updated-by: Dietmar Schinnerl
@@ -233,3 +233,10 @@ The wildcard rule, WildcardHost, was left with no caller but the tests and is go
 What stays is what the ticket promised: the peer of the connection decides whether a request is local, the phone state and the other personal reads are closed to the network, the server has read, write and idle timeouts, a bind on the network needs a name, and the name must not be one only this machine reaches.
 The price: a nonsense --allow-host now prints an address that does not work instead of a refusal. Measured after the cut: from this machine a read answers 200 and a write reaches the handler; from another machine a read naming the allowed host answers 200, every write answers 403, a request claiming a loopback host answers 403, and the phone state comes back empty.
 - **2026-12-29 12:34 · Dietmar Schinnerl** — review: done at 688103afe
+- **2026-12-29 14:08 · Dietmar Schinnerl** — The branch was rebased onto upstream/master after BeMuCa/jaira was unarchived, and the 17 commits were collapsed into one, so the commit list this ticket carried named SHAs no branch has any more.
+
+What moved: upstream is BeMuCa/jaira again; origin is the fork SleeplessAnnoyedNerd/jaira, reached over the ssh alias github.com-sleeplessannoyednerd, because the gh token on this machine is dschinnerl-volatec and GitHub refuses its push to either repository. The base went from v0.8.5 (07bbabdaa) to 37a5ef29e, 170 commits on, which is 0.8.6, 0.8.7 and 0.8.8 and with them GET /api/events, GET and POST /api/away and POST /api/away/set. The branch as it was reviewed is kept at backup/pre-rebase-20261229-143644.
+
+Why one commit and not seventeen: six of them were the address-spelling class that a later one cut, and one regenerated AGENTS.md, CLAUDE.md and .jaira/lanes for 0.8.7 that upstream had already regenerated itself. Replaying them meant resolving the same conflicts repeatedly in code the cut deletes. Upstream's board files are kept, jaira is at 0.8.8, and 'jaira update --dry-run' has nothing to write, so no board file here is out of step.
+
+Checked again on the new base, because those three endpoints did not exist when this was reviewed: handleEvents sets its own write deadline per send, so the event stream outlives the WriteTimeout this change adds - 90s measured on this build and on upstream's, both still open at the cut. GET /api/away is a read the guard lets through to a client on the network, and ownMessages answers it {"read_only": true} for a host that is not loopback, so where the person is stays theirs. POST /api/away/set is refused there with 403 like every other write. From a container on the docker bridge, which is another machine: reads naming the allowed host 200, every write 403, a request claiming Host 127.0.0.1 403, GET /api/phone empty. The whole suite ran green over the collapsed branch, 49 packages ok with -race.
