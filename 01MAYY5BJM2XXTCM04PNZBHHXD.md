@@ -38,7 +38,7 @@ commits:
   - aa70b1007
   - c1fed467a
 created-at: 2026-12-28T18:21:19Z
-updated-at: 2026-12-29T09:24:22Z
+updated-at: 2026-12-29T09:35:02Z
 claimed-by: CPSEGJ-1809251
 claimed-at: 2026-12-28T18:21:28Z
 updated-by: Dietmar Schinnerl
@@ -175,3 +175,4 @@ Also fixed in docs/COMMANDS.md: the new sentence used a hyphen where the row use
 - the "an --allow-host must be an address a client types" check knew one spelling of the wildcard: 00.0.0.0 and 0.0.0.00 passed it, and the command printed an address that names the client own loopback. The wildcard is now known in every spelling (wildcardName), and the check runs before the listener, so it is a usage error and not a port error.
 - the release note said the command opens the page on the --bind address; it opens the one the listener took. The note says so now.
 - **2026-12-29 09:24 · Dietmar Schinnerl** — review: done at 693cf7d56
+- **2026-12-29 09:35 · Dietmar Schinnerl** — bughunt: change: blocker: internal/cli/web.go:221 (wildcardName at :349) - class: the check that an --allow-host names an address a client types decides by the shape of the name, not by the address the name names, so the wildcard is known only in its four-label spelling and a reachable address written with leading zeros is refused as if it were the wildcard; example: jaira web --no-open --bind 0.0.0.0 --allow-host 0 is accepted and prints "on another machine: http://0:42127", while getent resolves 0, 0.0.0 and 0000 to 0.0.0.0 - the client's own loopback, so no other machine can open what the command says to type; and jaira web --no-open --bind 192.168.0.196 --allow-host 192.168.001.1 is refused with "is no address a client types" although getent resolves it to 192.168.1.1 (exit 0) and the build before this commit accepted it; this repeats the finding at internal/cli/web.go:226 of round 3, which the round 3 note records as fixed - the repair covered 00.0.0.0 and 0.0.0.00 only; the definition of done item 3 (it says what to type on the other machine) is false for these spellings; ran: the binary built from HEAD (693cf7d56) and the one built from c1fed467a, getent hosts and the exit codes
