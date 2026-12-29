@@ -33,7 +33,7 @@ related: []
 commits:
   - bec287439
 created-at: 2026-12-28T18:21:19Z
-updated-at: 2026-12-29T14:38:18Z
+updated-at: 2026-12-29T14:55:02Z
 claimed-by: CPSEGJ-1809251
 claimed-at: 2026-12-28T18:21:28Z
 updated-by: Dietmar Schinnerl
@@ -83,7 +83,7 @@ given-back: 0 before round 3
 
 ## Definition of Done
 
-- [x] jaira web --bind <address> --allow-host <name> listens on that address and answers that name; the default stays 127.0.0.1, and the address printed is one a browser can open (not 0.0.0.0).
+- [x] jaira web --bind <address> listens on that address; the default stays 127.0.0.1, and the address the command prints here is one a browser on this machine can open, so a wildcard bind prints loopback
   proof: core/web/web.go Listen; internal/cli/web.go --bind, openHost; core/web/web_test.go TestListenTakesTheAddressItIsGiven; internal/cli/web_test.go TestOpenHostTurnsAnUnspecifiedAddressIntoLoopback
 - [x] A client naming a host that is not loopback is answered for reading when --allow-host names it, and refused otherwise; a write from such a client stays refused.
   proof: core/web/web_test.go TestAllowHostReadsAndNeverWrites (unchanged, still green); over the network: GET /p/<key>/api/tickets 200, POST /p/<key>/api/tickets 403 'this address only reads'; over loopback the same POST reaches the handler (400, body missing fields)
