@@ -33,7 +33,7 @@ related: []
 commits:
   - bec287439
 created-at: 2026-12-28T18:21:19Z
-updated-at: 2026-12-29T14:55:47Z
+updated-at: 2026-12-29T14:55:53Z
 claimed-by: CPSEGJ-1809251
 claimed-at: 2026-12-28T18:21:28Z
 updated-by: Dietmar Schinnerl
@@ -86,7 +86,7 @@ given-back: 0 before round 3
 - [x] jaira web --bind <address> listens on that address; the default stays 127.0.0.1, and the address the command prints here is one a browser on this machine can open, so a wildcard bind prints loopback
   proof: core/web/web.go Listen and OwnAddresses; internal/cli/web.go --bind and openHost; internal/cli/web_test.go TestOpenHostTurnsAnUnspecifiedAddressIntoLoopback; measured on the built binary: --bind 0.0.0.0 prints and opens http://127.0.0.1:7601/, --bind 192.168.0.196 prints and opens http://192.168.0.196:7603/, --bind [::1] prints http://[::1]:port/
 - [x] A client naming a host that is not loopback is answered for reading when that host is an address this machine has on the listener, or the one --allow-host names, and is refused otherwise; a write from such a client stays refused
-  proof: core/web/web_test.go TestAllowHostReadsAndNeverWrites (unchanged, still green); over the network: GET /p/<key>/api/tickets 200, POST /p/<key>/api/tickets 403 'this address only reads'; over loopback the same POST reaches the handler (400, body missing fields)
+  proof: core/web/web.go allowedHost, which reads Server.Addresses beside AllowHost; core/web/web_test.go TestTheMachinesOwnAddressesReadAndNeverWrite, TestAnOwnAddressIsReadWhateverItsCase and TestAllowHostReadsAndNeverWrites (unchanged, still green); from a container on the docker bridge, which is another machine: a read naming 172.17.0.1 answers 200, one naming 192.168.0.196 answers 200, one naming 192.168.0.58 - not an address of this machine - answers 403, and POST /api/tickets and POST /api/away/set answer 403
 - [x] jaira web --bind 0.0.0.0 needs no --allow-host, and prints every address this machine has on the listener as one to type on the other machine, so nothing is printed that does not answer
   proof: internal/cli/web.go: the refusal at the flag checks, and the startup line; ./jaira web --bind 0.0.0.0 --no-open -> 'jaira web: --bind 0.0.0.0 needs --allow-host <name>' exit 2; with --allow-host 192.168.0.196 it prints 'on another machine: http://192.168.0.196:7421'
 - [x] A test shows the listener takes the address it is given, and that the allow-host path still reads and refuses the write.
