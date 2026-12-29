@@ -8,6 +8,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -468,20 +469,29 @@ func TestAListenerOnEveryInterfaceAnswersFromTheNetwork(t *testing.T) {
 	c.Close()
 }
 
-// aNetworkAddress is an address of this machine on a network, "" when it has
-// none.
+// aNetworkAddress is an address of this machine on a network that has a
+// carrier, "" when it has none.
 func aNetworkAddress(t *testing.T) string {
 	t.Helper()
-	addrs, err := net.InterfaceAddrs()
+	ifaces, err := net.Interfaces()
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, a := range addrs {
-		ip, _, err := net.ParseCIDR(a.String())
-		if err != nil || ip.IsLoopback() || ip.To4() == nil {
+	for _, iface := range ifaces {
+		if iface.Flags&net.FlagRunning == 0 {
 			continue
 		}
-		return ip.String()
+		addrs, err := iface.Addrs()
+		if err != nil {
+			continue
+		}
+		for _, a := range addrs {
+			ip, _, err := net.ParseCIDR(a.String())
+			if err != nil || ip.IsLoopback() || ip.To4() == nil {
+				continue
+			}
+			return ip.String()
+		}
 	}
 	return ""
 }
@@ -571,6 +581,186 @@ func TestAllowHostReadsAndNeverWrites(t *testing.T) {
 				t.Fatalf("refused, yet written: %v", src.assigned)
 			}
 		})
+	}
+}
+
+// What a listener is reached by from another machine: the wildcard is every
+// address this machine has, a listener on one address is that address alone,
+// and a loopback listener is nothing at all.
+func TestOwnAddresses(t *testing.T) {
+	loop, err := Listen("127.0.0.1", 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer loop.Close()
+	if got := OwnAddresses(loop); got != nil {
+		t.Errorf("OwnAddresses of a loopback listener = %v; want nothing, no other machine reaches it", got)
+	}
+	addr := aNetworkAddress(t)
+	if addr == "" {
+		t.Skip("this machine has no address on a network")
+	}
+	all, err := Listen("0.0.0.0", 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer all.Close()
+	got := OwnAddresses(all)
+	if !slices.Contains(got, addr) {
+		t.Errorf("OwnAddresses of a wildcard listener = %v; want it to hold %s, an address of this machine", got, addr)
+	}
+	for _, a := range got {
+		if LoopbackHost(a) || net.ParseIP(a).IsLinkLocalUnicast() {
+			t.Errorf("OwnAddresses holds %s, which no browser on another machine types", a)
+		}
+	}
+	// Every address is on an interface with a carrier: one without keeps its
+	// address and reaches nothing.
+	ifaces, err := net.Interfaces()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, i := range ifaces {
+		if i.Flags&net.FlagRunning != 0 {
+			continue
+		}
+		addrs, _ := i.Addrs()
+		for _, a := range addrs {
+			if ip, _, err := net.ParseCIDR(a.String()); err == nil && slices.Contains(got, ip.String()) {
+				t.Errorf("OwnAddresses holds %s, on %s, which has no carrier", ip, i.Name)
+			}
+		}
+	}
+	one, err := Listen(addr, 0)
+	if err != nil {
+		t.Skipf("cannot listen on %s: %v", addr, err)
+	}
+	defer one.Close()
+	if got := OwnAddresses(one); len(got) != 1 || got[0] != addr {
+		t.Errorf("OwnAddresses of a listener on %s = %v; want [%s]", addr, got, addr)
+	}
+}
+
+// A listener on the network answers the addresses this machine has on it, as
+// --allow-host answers the one name it is given: to read, and never to write.
+func TestTheMachinesOwnAddressesReadAndNeverWrite(t *testing.T) {
+	const own = "192.168.0.196"
+	for _, c := range []struct {
+		name, method, target, host string
+		hdr                        []string
+		want                       int
+	}{
+		{"an address of this machine", "GET", "/api/waiting", own, nil, 200},
+		{"with a port", "GET", "/api/waiting", own + ":41809", nil, 200},
+		{"HEAD", "HEAD", "/api/waiting", own, nil, 200},
+		{"an address this machine does not have", "GET", "/api/waiting", "192.168.0.58", nil, 403},
+		{"a name it does not have", "GET", "/api/waiting", "evil.example", nil, 403},
+		{"a write", "POST", "/api/tickets", own, nil, 403},
+		{"a delete", "DELETE", "/api/epics/login/tickets/B", own, nil, 403},
+		{"no phone writes under it: a phone signs for --allow-host alone", "POST", "/api/phone", own, []string{"Origin", "https://" + own}, 403},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			src := &fakeSource{}
+			r := httptest.NewRequest(c.method, c.target, strings.NewReader(`{"id":"B"}`))
+			r.Host = c.host
+			for i := 0; i+1 < len(c.hdr); i += 2 {
+				r.Header.Set(c.hdr[i], c.hdr[i+1])
+			}
+			w := httptest.NewRecorder()
+			// A phone store, so that a refused signed write is the origin's
+			// doing and not a missing store's.
+			srv := &Server{Source: src, Addresses: []string{own},
+				Phones: &phone.Store{Registry: &phone.Registry{Home: t.TempDir()}, Project: "p"}}
+			srv.Handler().ServeHTTP(w, r)
+			if w.Code != c.want {
+				t.Fatalf("%d %s; want %d", w.Code, w.Body, c.want)
+			}
+			if c.want == 403 && len(src.assigned) != 0 {
+				t.Fatalf("refused, yet written: %v", src.assigned)
+			}
+		})
+	}
+}
+
+// A client from the network reads the board under an address of this machine,
+// and is refused when it claims a loopback host: the peer of the connection
+// says which of the two it is, not the host it names.
+func TestAClientFromTheNetworkReadsUnderAnOwnAddressAndNotUnderALoopbackOne(t *testing.T) {
+	const own = "192.168.0.196"
+	for _, c := range []struct {
+		name, method, target, host string
+		want                       int
+	}{
+		{"read under an own address", "GET", "/api/waiting", own, 200},
+		{"read claiming a loopback host", "GET", "/api/waiting", "127.0.0.1", 403},
+		{"write under an own address", "POST", "/api/tickets", own, 403},
+		{"write claiming a loopback host", "POST", "/api/tickets", "127.0.0.1", 403},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			src := &fakeSource{}
+			r := httptest.NewRequest(c.method, c.target, strings.NewReader(`{"id":"B"}`))
+			r.Host = c.host
+			// The peer is another machine; the connection was made to this
+			// machine's own address.
+			r.RemoteAddr = "192.168.0.5:54321"
+			r = r.WithContext(context.WithValue(r.Context(), http.LocalAddrContextKey,
+				&net.TCPAddr{IP: net.ParseIP(own), Port: 7420}))
+			w := httptest.NewRecorder()
+			(&Server{Source: src, Addresses: []string{own}}).Handler().ServeHTTP(w, r)
+			if w.Code != c.want {
+				t.Fatalf("%d %s; want %d", w.Code, w.Body, c.want)
+			}
+			if c.want == 403 && len(src.assigned) != 0 {
+				t.Fatalf("refused, yet written: %v", src.assigned)
+			}
+		})
+	}
+}
+
+// A write from this machine through the page at an address of this machine
+// carries the origin of the page, for a browser sends one on every post, and
+// is allowed: the origin names an address the page answers.
+func TestThePersonAtTheKeyboardWritesThroughThePageAtItsOwnAddress(t *testing.T) {
+	const own = "192.168.0.196"
+	for _, c := range []struct {
+		name, origin string
+		want         int
+	}{
+		{"the origin of the page", "http://" + own, 200},
+		{"another origin", "http://evil.example", 403},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			src := &fakeSource{}
+			r := httptest.NewRequest("POST", "/api/epics/login/tickets", strings.NewReader(`{"id":"B"}`))
+			r.Host = own
+			r.RemoteAddr = own + ":54321"
+			r.Header.Set("Origin", c.origin)
+			r = r.WithContext(context.WithValue(r.Context(), http.LocalAddrContextKey,
+				&net.TCPAddr{IP: net.ParseIP(own), Port: 7420}))
+			w := httptest.NewRecorder()
+			(&Server{Source: src, Addresses: []string{own}}).Handler().ServeHTTP(w, r)
+			if w.Code != c.want {
+				t.Fatalf("%d %s; want %d", w.Code, w.Body, c.want)
+			}
+			if c.want == 403 && len(src.assigned) != 0 {
+				t.Fatalf("refused, yet written: %v", src.assigned)
+			}
+		})
+	}
+}
+
+// An IPv6 address is hex, and whoever types it may spell it in either case: the
+// guard reads the same address, and a bracket and a port go with it.
+func TestAnOwnAddressIsReadWhateverItsCase(t *testing.T) {
+	const own = "fd7a:115c:a1e0::4c28:c86c"
+	for _, host := range []string{own, strings.ToUpper(own), "[" + own + "]:7601", "[" + strings.ToUpper(own) + "]:7601"} {
+		r := httptest.NewRequest("GET", "/api/waiting", nil)
+		r.Host = host
+		w := httptest.NewRecorder()
+		(&Server{Source: &fakeSource{}, Addresses: []string{own}}).Handler().ServeHTTP(w, r)
+		if w.Code != 200 {
+			t.Errorf("Host %q: %d %s; want 200", host, w.Code, w.Body)
+		}
 	}
 }
 

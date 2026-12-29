@@ -863,23 +863,27 @@ func TestWebWritesUnderTheNameThePeopleListGivesNow(t *testing.T) {
 	}
 }
 
-// The address to open: one the page answers. The loopback address when the
-// listener is on it or on every interface, else the host --allow-host names.
+// The address to open here: the one the listener is on, or loopback when it is
+// on every interface, 0.0.0.0 being no address a browser types. A name is
+// opened at the address it resolved to, which is the one the page answers.
 func TestOpenHostTurnsAnUnspecifiedAddressIntoLoopback(t *testing.T) {
-	for _, c := range []struct{ bind, allow, want string }{
-		{"127.0.0.1", "", "127.0.0.1"},
-		{"127.0.0.1", "192.168.1.10", "127.0.0.1"},
-		{"127.0.0.2", "", "127.0.0.2"},
-		{"::1", "", "::1"},
-		{"0.0.0.0", "", "127.0.0.1"},
-		{"0.0.0.0", "192.168.1.10", "127.0.0.1"},
-		{"::", "", "127.0.0.1"},
-		{"localhost", "", "127.0.0.1"},
-		{"192.168.1.10", "192.168.1.10", "192.168.1.10"},
-		{"192.168.1.10", "board.example.ts.net", "board.example.ts.net"},
+	for _, c := range []struct{ bind, want string }{
+		{"127.0.0.1", "127.0.0.1"},
+		{"127.0.0.2", "127.0.0.2"},
+		{"::1", "::1"},
+		{"0.0.0.0", "127.0.0.1"},
+		{"::", "127.0.0.1"},
+		{"localhost", "127.0.0.1"},
+		{"LOCALHOST", "127.0.0.1"},
 	} {
-		if got := openHost(c.bind, c.allow); got != c.want {
-			t.Errorf("openHost(%q, %q) = %q; want %q", c.bind, c.allow, got, c.want)
+		l, err := web.Listen(c.bind, 0)
+		if err != nil {
+			t.Fatalf("Listen(%q): %v", c.bind, err)
+		}
+		got := openHost(l)
+		l.Close()
+		if got != c.want {
+			t.Errorf("openHost(%q) = %q; want %q", c.bind, got, c.want)
 		}
 	}
 }
@@ -895,16 +899,14 @@ func TestWebListensOnLoopbackUnlessToldOtherwise(t *testing.T) {
 	}
 }
 
-// A bind on the network needs a name to answer: without one the command
-// fails, rather than opening a page the guard refuses. An empty bind is a
-// mistake, not every interface. And a name only this machine reaches is no
-// answer for a client on the network.
-func TestABindOnTheNetworkNeedsAHostToAnswer(t *testing.T) {
+// An empty bind is a mistake, not every interface. A name only this machine
+// reaches is no answer for a client on the network, and the wildcard is no
+// address a client types. A bind on the network needs no --allow-host beside
+// these: the page answers the addresses this machine has on the listener.
+func TestABindOnTheNetworkRefusesAnAllowHostItCannotUse(t *testing.T) {
 	ada, _ := twoBoards(t)
 	for _, c := range []struct{ bind, allow, want string }{
 		{"", "", "--bind"},
-		{"0.0.0.0", "", "--allow-host"},
-		{"192.168.0.196", "", "--allow-host"},
 		{"0.0.0.0", "127.0.0.1", "--allow-host"},
 		{"192.168.0.196", "localhost", "--allow-host"},
 		{"0.0.0.0", "LOCALHOST", "--allow-host"},

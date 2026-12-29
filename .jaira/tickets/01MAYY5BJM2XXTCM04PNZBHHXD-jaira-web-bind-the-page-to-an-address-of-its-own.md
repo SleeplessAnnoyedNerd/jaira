@@ -1,7 +1,7 @@
 ---
 id: 01MAYY5BJM2XXTCM04PNZBHHXD
 title: "jaira web: bind the page to an address of its own, so the internal LAN can read the board"
-status: signoff
+status: in-progress
 ready: true
 creator: Dietmar Schinnerl
 assignee: Dietmar Schinnerl
@@ -30,10 +30,9 @@ tags:
   - cli
 blocked-by: []
 related: []
-commits:
-  - bec287439
+commits: []
 created-at: 2026-12-28T18:21:19Z
-updated-at: 2026-12-29T14:08:48Z
+updated-at: 2026-12-29T15:30:53Z
 claimed-by: CPSEGJ-1809251
 claimed-at: 2026-12-28T18:21:28Z
 updated-by: Dietmar Schinnerl
@@ -51,9 +50,9 @@ review-summary: |-
   The cut and what it leaves: a name is taken as it is written now, so --allow-host 255.255.255.255 is accepted and printed as the address another machine is to type - the price the cut commit states. Two texts still describe the wider rule that was cut: the release note and docs/COMMANDS.md promise that a name no client can reach is refused, and after the cut only a loopback name and the wildcard are.
 
   Definition of done: items 1, 2, 3, 4, 5, 7 and 8 hold on the code as it ships; item 6 (seen by a person) is open and is a step of the review-check. Item 1 holds again - in the first round the words never failed, the code did.
-round: 3
-back-from: review
-back-by: lane
+round: 4
+back-from: signoff
+back-by: person
 back-count: 1
 review-gaps: |-
   note: edge: fix-now: core/release/notes/ZBHHXD.md:2 and docs/COMMANDS.md:58 - both still promise that a name no client can reach is refused, and after the cut of 2026-12-29 only a loopback name and the wildcard address are: --allow-host 255.255.255.255 (or 00.0.0.0, 224.0.0.1) is accepted and the command prints "on another machine: http://255.255.255.255:<port>", an address no machine can open - measured on the binary built from the branch end, and the hunt of 2026-12-29 11:25 named this promise in the same two places - narrow both sentences to the rule that ships (a loopback name or the wildcard address 0.0.0.0); the code stays as the person decided
@@ -83,21 +82,21 @@ given-back: 0 before round 3
 
 ## Definition of Done
 
-- [x] jaira web --bind <address> --allow-host <name> listens on that address and answers that name; the default stays 127.0.0.1, and the address printed is one a browser can open (not 0.0.0.0).
-  proof: core/web/web.go Listen; internal/cli/web.go --bind, openHost; core/web/web_test.go TestListenTakesTheAddressItIsGiven; internal/cli/web_test.go TestOpenHostTurnsAnUnspecifiedAddressIntoLoopback
-- [x] A client naming a host that is not loopback is answered for reading when --allow-host names it, and refused otherwise; a write from such a client stays refused.
-  proof: core/web/web_test.go TestAllowHostReadsAndNeverWrites (unchanged, still green); over the network: GET /p/<key>/api/tickets 200, POST /p/<key>/api/tickets 403 'this address only reads'; over loopback the same POST reaches the handler (400, body missing fields)
-- [x] jaira web --bind 0.0.0.0 without --allow-host is refused with a usage error; with it, it says what to type on the other machine.
-  proof: internal/cli/web.go: the refusal at the flag checks, and the startup line; ./jaira web --bind 0.0.0.0 --no-open -> 'jaira web: --bind 0.0.0.0 needs --allow-host <name>' exit 2; with --allow-host 192.168.0.196 it prints 'on another machine: http://192.168.0.196:7421'
+- [x] jaira web --bind <address> listens on that address; the default stays 127.0.0.1, and the address the command prints here is one a browser on this machine can open, so a wildcard bind prints loopback
+  proof: core/web/web.go Listen and OwnAddresses; internal/cli/web.go --bind and openHost; internal/cli/web_test.go TestOpenHostTurnsAnUnspecifiedAddressIntoLoopback; measured on the built binary: --bind 0.0.0.0 prints and opens http://127.0.0.1:7601/, --bind 192.168.0.196 prints and opens http://192.168.0.196:7603/, --bind [::1] prints http://[::1]:port/
+- [x] A client naming a host that is not loopback is answered for reading when that host is an address this machine has on the listener, or the one --allow-host names, and is refused otherwise; a write from such a client stays refused
+  proof: core/web/web.go allowedHost, which reads Server.Addresses beside AllowHost; core/web/web_test.go TestTheMachinesOwnAddressesReadAndNeverWrite, TestAnOwnAddressIsReadWhateverItsCase and TestAllowHostReadsAndNeverWrites (unchanged, still green); from a container on the docker bridge, which is another machine: a read naming 172.17.0.1 answers 200, one naming 192.168.0.196 answers 200, one naming 172.18.0.1 (a bridge without a carrier) answers 403, one naming 192.168.0.58 - not an address of this machine - answers 403, and POST /api/tickets and POST /api/away/set answer 403
+- [x] jaira web --bind 0.0.0.0 needs no --allow-host, and prints every address this machine has on the listener as one to type on the other machine, so nothing is printed that does not answer
+  proof: core/web/web.go OwnAddresses; core/web/web_test.go TestOwnAddresses; measured: --bind 0.0.0.0 with no --allow-host prints five 'on another machine' lines, one per address of this machine whose interface has a carrier, the IPv6 tailscale one among them and answering 200; the two docker bridges without a carrier are not printed, and a read naming one answers 403; a loopback bind prints none; --bind 192.168.0.58, an address this machine does not have, is refused by the listen itself with exit 1
 - [x] A test shows the listener takes the address it is given, and that the allow-host path still reads and refuses the write.
-  proof: core/web/web_test.go TestListenTakesTheAddressItIsGiven, TestAListenerOnEveryInterfaceAnswersFromTheNetwork, TestAllowHostReadsAndNeverWrites, TestARequestFromTheNetworkIsNotThisMachine
+  proof: core/web/web_test.go TestListenTakesTheAddressItIsGiven, TestAListenerOnEveryInterfaceAnswersFromTheNetwork, TestAllowHostReadsAndNeverWrites, TestTheMachinesOwnAddressesReadAndNeverWrite, TestAnOwnAddressIsReadWhateverItsCase, TestOwnAddresses, TestAClientFromTheNetworkReadsUnderAnOwnAddressAndNotUnderALoopbackOne; internal/cli/web_test.go TestOpenHostTurnsAnUnspecifiedAddressIntoLoopback, TestABindOnTheNetworkRefusesAnAllowHostItCannotUse
 - [x] the tests that cover the change are green; a release note under core/release/notes/
-  proof: go test ./core/web ./internal/cli green (core/web 0.46s, internal/cli 260s); go test ./internal/wintrap and ./core/role -run TestEveryInstalledFileIsAShippedVersion green; core/release/notes/ZBHHXD.md
+  proof: go build ./..., go vet ./... and gofmt -l core/ internal/ cmd/ clean; go test ./core/web green (3.0s) and ./internal/cli green (338s); go test ./internal/wintrap and go test ./core/role -run TestEveryInstalledFileIsAShippedVersion green; the whole suite as CI runs it, scripts/test-shard.sh 0 1 -race -timeout 20m, 49 packages ok and no failure; core/release/notes/ZBHHXD.md rewritten to the three lines that ship
 - [ ] seen by a person: the board opened from another machine on the LAN reads the tickets and epics, and its new-ticket form writes nothing
 - [x] a client from the network that claims a loopback host is refused, and a write from the network is refused whatever it claims
   proof: core/web/web.go local() and the guard (core/web/web.go:430); core/web/web_test.go TestARequestFromTheNetworkIsNotThisMachine; from a container on the docker bridge: Host: 127.0.0.1 -> 403, Host: <allowed> -> 200 read and 403 write
-- [x] a client on the network reads the board and nothing else: no name, no messages, no phone state, no write
-  proof: core/web/web_test.go TestARequestFromTheNetworkIsNotThisMachine and TestThePhoneStateGoesOnlyToThisMachine; measured from a container on the docker bridge: the phone state answers {"host":""} and every write answers 403
+- [x] a client on the network reads the board and nothing else: no messages, no phone state, no whereabouts, no write. The name it sees is the assignee on the tickets, which is the board's own
+  proof: core/web/web.go guard, local, readOnly; core/web/web_test.go TestThePhoneStateGoesOnlyToThisMachine, TestARequestFromTheNetworkIsNotThisMachine, TestAClientFromTheNetworkReadsUnderAnOwnAddressAndNotUnderALoopbackOne; measured from a container on the docker bridge: the phone state answers {"host":""}, /api/messages answers 403 'messages are shown only to an unlocked device here', /api/away answers {"read_only":true}, /api/name answers {"ask":""}, and every write answers 403
 
 ## Options
 
@@ -230,3 +229,28 @@ What moved: upstream is BeMuCa/jaira again; origin is the fork SleeplessAnnoyedN
 Why one commit and not seventeen: six of them were the address-spelling class that a later one cut, and one regenerated AGENTS.md, CLAUDE.md and .jaira/lanes for 0.8.7 that upstream had already regenerated itself. Replaying them meant resolving the same conflicts repeatedly in code the cut deletes. Upstream's board files are kept, jaira is at 0.8.8, and 'jaira update --dry-run' has nothing to write, so no board file here is out of step.
 
 Checked again on the new base, because those three endpoints did not exist when this was reviewed: handleEvents sets its own write deadline per send, so the event stream outlives the WriteTimeout this change adds - 90s measured on this build and on upstream's, both still open at the cut. GET /api/away is a read the guard lets through to a client on the network, and ownMessages answers it {"read_only": true} for a host that is not loopback, so where the person is stays theirs. POST /api/away/set is refused there with 403 like every other write. From a container on the docker bridge, which is another machine: reads naming the allowed host 200, every write 403, a request claiming Host 127.0.0.1 403, GET /api/phone empty. The whole suite ran green over the collapsed branch, 49 packages ok with -race.
+- **2026-12-29 14:56 · Dietmar Schinnerl** — The person ran the shipped command and the line it printed was wrong: "--bind 0.0.0.0 --allow-host 192.168.0.58" said "on another machine: http://192.168.0.58:41809", and this machine has no such address, it is 192.168.0.196. The line echoed --allow-host back as though the flag said something about this machine, and nothing checked that it did.
+
+Beneath that was an incoherence, not a printing slip. --allow-host is one name, but a wildcard listener is on every address this machine has - six here, three of them docker bridges, one tailscale - so most of the URLs a person would naturally type answered 403. And --allow-host cannot become a list: it is also the WebAuthn origin (phone.OriginOf) and the key registered devices are stored under (Phones.Register), and a signature is for exactly one origin. That is why the obvious ask, comma-separated hosts, is the wrong fix.
+
+So the page now answers the addresses this machine has on the listener by itself. OwnAddresses enumerates them for a wildcard bind and returns the bind for a specific one, Server.Addresses carries them, and allowedHost reads that list beside AllowHost. --bind on the network needs no --allow-host any more, and the command prints one line per address it really has. --allow-host goes back to being only what it was for, the name a proxy on this machine passes on, and the phone keeps its single origin. The refusal text went with it: "answers only on 127.0.0.1" was no longer true of a page that answers six addresses.
+
+Two limits this removes and one it leaves. Removed: the review's "a nonsense --allow-host prints an address that does not work", since the printed addresses no longer come from that flag at all. Removed: "--bind 192.168.0.196 --allow-host board.example.ts.net" printing a URL its own guard refused. Left: a bind to an address this machine does not have is still refused, by the listen itself (exit 1, "cannot assign requested address") rather than by a spelling check, which is where it belongs.
+
+What this widens, plainly: --bind 0.0.0.0 now answers reads on every interface, the docker bridges and the tailscale address among them, where before it answered one hand-typed name. To scope it, bind the one address wanted. Writes stay refused from all of them, and the peer rule, the closed phone state and the timeouts are untouched.
+- **2026-12-29 15:15 · Dietmar Schinnerl** — Two things the addresses have to be read by, not spelled.
+
+The listener says what it answers on, not the address that was asked for. Go opens a wildcard for 0.0.0.0 as a socket of both families, so the listener reports [::]:port and not 0.0.0.0:port. Measured here: bindv6only is 0, and a dial to the IPv4 and to the IPv6 address of this machine both succeed on a 0.0.0.0 listener, so the IPv6 line the command prints is one that answers. Where a kernel has no IPv6, Go reports 0.0.0.0 and the listener answers IPv4 alone, so the addresses are read off the listener and not off the flag.
+
+And an interface without a carrier keeps its address and reaches nothing. This machine has two such docker bridges, 172.18.0.1 and 172.20.0.1, in state DOWN with NO-CARRIER, and the first version of the fix printed both. Go says so itself: net.FlagRunning is clear on those two and set on every interface that works. An address is listed only when its interface is running, so five are printed here instead of seven, and a read naming one of the two answers 403.
+
+Said plainly, because it belongs here: the review of this fix by an agent with fresh context did not happen. That agent ran out of quota mid-way, on the very question of whether the IPv6 address answers on a 0.0.0.0 listener, and the answer is above and measured - but no second model has judged this commit, and the lane that says a second model must is not done.
+- **2026-12-29 15:30 · Dietmar Schinnerl** — A review by an agent with fresh context read the fix and found nine things. Five were mine and are fixed, one was a promise that was simply false and is now said differently, one is a limit that stands, and the one the agent was on when its quota ran out is answered below.
+
+Fixed. A bind that is a name opened a URL the page refused: "--bind ubuntu-server.local" printed and opened http://ubuntu-server.local:port/ and answered 403, because the allow-list holds addresses and not names. The page is now opened at the address the name resolved to, which is the one it answers. A write through the page at an address of this machine was refused, because the rule that refuses a write keyed on the host naming loopback; it now keys on the peer of the connection, which is what "this machine" means - the person at the keyboard writes, a client on the network does not. A link-local bind was accepted and printed an address no browser can type and no Host header carries, Go dropping the zone from the listener's address; it is refused now, with the reason. The test that says no phone writes under an own address passed for the wrong reason, the server having no phone store so that the refusal came from that and not from the origin; it has one now. And the test fixture that picks an address of this machine ignored the carrier, so on a machine whose first address is on a bridge without one the test failed instead of skipping.
+
+Said differently rather than changed. The definition of done said a client on the network gets "no name", and the waiting page does put a name in its answer: it is the assignee on the tickets, which is the board's own, and without it the waiting list cannot be filtered. The promise is now what is true - no messages, no phone state, no whereabouts, no write. And the note said the printed addresses "open", which is only true of the one on the network the other machine is on: the docker bridge and the tailscale address open for a container and for a tailscale peer, not for a laptop. The note says one per network now.
+
+A limit that stands: the addresses are read once, when the command starts. A tailscale that reconnects or a DHCP that renews leaves the page answering under the old list until the command is started again.
+
+The question the agent was on when it stopped - whether the IPv6 address answers on a 0.0.0.0 listener - is answered by measurement: bindv6only is 0 here, Go opens the wildcard as a socket of both families, and a dial to the IPv4 and to the IPv6 address of this machine both succeed on it.

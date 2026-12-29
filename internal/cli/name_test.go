@@ -419,7 +419,7 @@ func TestTheWebPageAsksWhatIsOpen(t *testing.T) {
 	typed(t, grace, "", "whoami", "--set", "Grace")
 	onComputer(t, home)
 	typed(t, ada, "", "fetch")
-	hd, err := openWebProject(ada, "", nil)
+	hd, err := openWebProject(ada, "", nil, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

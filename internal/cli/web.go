@@ -181,23 +181,23 @@ prints its path when it starts.
 
 The page listens only on loopback and answers only requests that name a
 loopback host, so neither another machine nor another web site can reach it.
---bind <address> listens on that address instead, and needs --allow-host with
-it: a client on the network must name a host the page answers. --allow-host
-<name> answers one more name, to read, so that a private proxy on the same
-machine can pass the page on to a phone or another computer:
+--bind <address> listens on that address instead, and 0.0.0.0 on every
+interface. A listener on the network answers the addresses this machine has on
+it, and the command prints each one as an address to type there: another
+machine reads the board, and every change that comes from it is refused.
+
+  jaira web --no-open --bind 0.0.0.0
+
+--allow-host <name> answers one more name, to read, so that a private proxy on
+the same machine can pass the page on to a phone or another computer:
 
   jaira web --no-open --port 7420 --allow-host board.example.ts.net
   tailscale serve --bg 7420
 
-Or on the network itself, without a proxy: another machine then reads the
-board, and every change that comes from it is refused.
-
-  jaira web --no-open --bind 0.0.0.0 --allow-host 192.168.1.10
-
-Everybody who reaches that address can read the boards of every project in the
-switcher; every change that comes through it is refused, unless a registered
-device signed it over https: a decision, an answer, a new ticket, an assignee,
-a message.
+Everybody who reaches the page that way can read the boards of every project in
+the switcher; every change that comes from there is refused, unless a
+registered device signed it over https: a decision, an answer, a new ticket, an
+assignee, a message.
 
 A phone or a computer may decide there as well, once 'jaira web device add'
 registered it, for every project in the switcher: ok, fix or ticket on each
@@ -230,10 +230,10 @@ Stop it with Ctrl-C.`,
 			if bind == "" {
 				return fail(ExitUsage, "usage", "--bind: want an address, like 127.0.0.1 or 0.0.0.0")
 			}
-			if !web.LoopbackHost(bind) {
-				if allowHost == "" {
-					return fail(ExitUsage, "usage", "--bind %s needs --allow-host <name>: a client on the network must name a host the page answers, and --allow-host is where that is said", bind)
-				}
+			if linkLocal(bind) {
+				return fail(ExitUsage, "usage", "--bind %s is a link-local address: another machine has to name it with its zone, and the page cannot answer that, so give an address with a route", bind)
+			}
+			if !web.LoopbackHost(bind) && allowHost != "" {
 				if web.LoopbackHost(allowHost) {
 					return fail(ExitUsage, "usage", "--bind %s and --allow-host %s do not go together: the page listens on the network, and a loopback host is no address another machine can reach", bind, allowHost)
 				}
@@ -249,6 +249,9 @@ Stop it with Ctrl-C.`,
 			if err != nil {
 				return fail(ExitError, "listen", "cannot listen on %s:%d: %v", bind, port, err)
 			}
+			// What a client on the network types: the addresses this machine
+			// has on the listener. --allow-host is beside them, not instead.
+			own := web.OwnAddresses(l)
 			// A log that cannot be opened costs the record, not the page: the
 			// command warns and serves on, writing what it would have logged
 			// to stderr as it did before there was a log.
@@ -261,21 +264,22 @@ Stop it with Ctrl-C.`,
 				defer logFile.Close()
 				logger = web.NewLogger(logFile)
 			}
-			hub := newWebHub(start, allowHost, logger)
+			hub := newWebHub(start, allowHost, own, logger)
 			defer hub.Close()
 			// The address to open: the port the listener got, and an address a
-			// browser can reach this machine by.
+			// browser here reaches this machine by.
 			_, portOf, err := net.SplitHostPort(l.Addr().String())
 			if err != nil {
 				return fail(ExitError, "listen", "cannot read the address of the listener: %v", err)
 			}
-			url := "http://" + net.JoinHostPort(openHost(bind, allowHost), portOf) + "/"
+			url := "http://" + net.JoinHostPort(openHost(l), portOf) + "/"
 			fmt.Fprintf(cmd.OutOrStdout(), "jaira web: %s  (Ctrl-C to stop)\n", url)
+			// One line each, so any of them is one to copy.
+			for _, a := range own {
+				fmt.Fprintf(cmd.OutOrStdout(), "jaira web: on another machine: http://%s/  (read only)\n", net.JoinHostPort(a, portOf))
+			}
 			if allowHost != "" {
 				fmt.Fprintf(cmd.OutOrStdout(), "jaira web: also answers requests for %s, read only; what waits for you: /waiting; a registered device decides and writes there too, when a proxy in front serves the page over https: jaira web device add\n", allowHost)
-			}
-			if !web.LoopbackHost(bind) {
-				fmt.Fprintf(cmd.OutOrStdout(), "jaira web: on another machine: http://%s:%s\n", allowHost, portOf)
 			}
 			if logPath != "" {
 				fmt.Fprintf(cmd.OutOrStdout(), "jaira web: log %s\n", logPath)
@@ -312,9 +316,9 @@ Stop it with Ctrl-C.`,
 		},
 	}
 	cmd.Flags().IntVar(&port, "port", 0, "port to listen on (default: a free one)")
-	cmd.Flags().StringVar(&bind, "bind", "127.0.0.1", "address to listen on (default: 127.0.0.1); 0.0.0.0 listens on every interface, and needs --allow-host")
+	cmd.Flags().StringVar(&bind, "bind", "127.0.0.1", "address to listen on (default: 127.0.0.1); 0.0.0.0 listens on every interface, where another machine reads the board and writes nothing")
 	cmd.Flags().BoolVar(&noOpen, "no-open", false, "print the address but do not open a browser")
-	cmd.Flags().StringVar(&allowHost, "allow-host", "", "one more host name to answer, for reading and for what a registered device signs: the name a private proxy on this machine passes on, or the address another machine on the network reaches")
+	cmd.Flags().StringVar(&allowHost, "allow-host", "", "one more host name to answer, for reading and for what a registered device signs: the name a private proxy on this machine passes on. A listener on the network answers its own addresses without it")
 	cmd.AddCommand(newWebPhoneCmd(), newWebDecisionsCmd(), newWebAsksCmd())
 	return cmd
 }
@@ -333,24 +337,35 @@ func webServer(h http.Handler, logger *log.Logger) *http.Server {
 	}
 }
 
-// openHost is the address to open the page at: one the page answers, and
-// one the listener is on. The loopback address when the listener is on every
-// interface; the address itself when it is a loopback one; else the host
-// --allow-host names, the only other one the page answers.
-func openHost(bind, allowHost string) string {
-	if ip := net.ParseIP(bind); ip != nil {
-		if ip.IsUnspecified() {
-			return "127.0.0.1"
-		}
-		if ip.IsLoopback() {
-			return ip.String()
-		}
-		return allowHost
+// linkLocal says whether the address is one only the link it belongs to
+// reaches. The zone it needs goes with it, and the Host header cannot carry
+// one, so the page would not answer it.
+func linkLocal(bind string) bool {
+	host := bind
+	if i := strings.LastIndex(host, "%"); i >= 0 {
+		host = host[:i]
 	}
-	if strings.EqualFold(bind, "localhost") {
+	ip := net.ParseIP(host)
+	return ip != nil && ip.IsLinkLocalUnicast()
+}
+
+// openHost is the address to open the page at here: the one the listener is on,
+// or loopback when it is on every interface, 0.0.0.0 being no address a browser
+// types. The listener, not the address that was asked for: a name is opened at
+// the address it resolved to, which is the one the page answers.
+func openHost(l net.Listener) string {
+	addr, _, err := net.SplitHostPort(l.Addr().String())
+	if err != nil {
 		return "127.0.0.1"
 	}
-	return allowHost
+	ip := net.ParseIP(addr)
+	if ip == nil {
+		return addr
+	}
+	if ip.IsUnspecified() {
+		return "127.0.0.1"
+	}
+	return ip.String()
 }
 
 // webStart is the board 'jaira web' was started in, which goes on the project
@@ -385,7 +400,7 @@ func projectRoots(start string) []string {
 
 // newWebHub serves the projects jaira knows and the one at start, which may be
 // one the list leaves out: a board in the temporary directory.
-func newWebHub(start, allowHost string, logger *log.Logger) *web.Hub {
+func newWebHub(start, allowHost string, own []string, logger *log.Logger) *web.Hub {
 	if start != "" {
 		start = project.Board(start) // as the list spells it, or the project is there twice
 	}
@@ -395,7 +410,7 @@ func newWebHub(start, allowHost string, logger *log.Logger) *web.Hub {
 		Roots: roots,
 		Start: start,
 		Open: func(root string) (*web.Handle, error) {
-			h, err := openWebProject(root, allowHost, logger)
+			h, err := openWebProject(root, allowHost, own, logger)
 			if err == nil {
 				h.Server.Workers = func(ctx context.Context) web.Workers { return all.workers(ctx, roots()) }
 				h.Server.Away = func() (web.AwayProjects, error) { return awayIn(roots()) }
@@ -405,6 +420,7 @@ func newWebHub(start, allowHost string, logger *log.Logger) *web.Hub {
 		},
 		FetchEvery: webFetchEvery,
 		AllowHost:  allowHost,
+		Addresses:  own,
 		Log:        logger,
 	}
 }
@@ -412,7 +428,7 @@ func newWebHub(start, allowHost string, logger *log.Logger) *web.Hub {
 // openWebProject opens the board at root for the page. It reads and writes
 // nothing the process keeps for its own command (g.dir, refs, peopleCache):
 // several projects are served at once.
-func openWebProject(root, allowHost string, logger *log.Logger) (*web.Handle, error) {
+func openWebProject(root, allowHost string, own []string, logger *log.Logger) (*web.Handle, error) {
 	s, err := ticket.At(root)
 	if err != nil {
 		return nil, err
@@ -430,7 +446,7 @@ func openWebProject(root, allowHost string, logger *log.Logger) (*web.Handle, er
 	me := coreidentity.Aliases(root)
 	s.Actor = me[0]
 	src := newWebSource(s, newSyncer(s, me, nil))
-	srv := &web.Server{Source: src, AllowHost: allowHost, Phones: phonesOf(s)}
+	srv := &web.Server{Source: src, AllowHost: allowHost, Addresses: own, Phones: phonesOf(s)}
 	srv.Watch = func(changed func()) (func(), error) {
 		changes, stop, err := boardwatch.Watch(s)
 		if err != nil {

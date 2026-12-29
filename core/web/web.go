@@ -2,12 +2,13 @@
 // for a person who wants to see and sort the work without an agent and without
 // the terminal board.
 //
-// There is no server in the deployment sense. The binary listens on loopback
-// for as long as the command runs, and everything it shows comes from the same
-// files and refs the CLI reads; sync stays git, a fetch in the background and a
-// push after each change. That is also why this package holds no data of its
-// own: a Source hands it the epics and the tickets, and the command that starts
-// it decides where they come from.
+// There is no server in the deployment sense. The binary listens on loopback,
+// or on the address 'jaira web --bind' names, for as long as the command runs,
+// and everything it shows comes from the same files and refs the CLI reads;
+// sync stays git, a fetch in the background and a push after each change. That
+// is also why this package holds no data of its own: a Source hands it the
+// epics and the tickets, and the command that starts it decides where they come
+// from.
 //
 // The page is a Svelte build under ui/dist, committed and embedded, so a
 // 'go install' without Node still ships it. CI rebuilds it from ui/src and
@@ -23,6 +24,7 @@ import (
 	"net"
 	"net/http"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -290,6 +292,11 @@ type Server struct {
 	// proxy on this machine that passes the page on. It writes only what a
 	// phone signed. Empty: loopback only.
 	AllowHost string
+	// Addresses are this machine's own addresses the listener is on, so a GET
+	// naming one is answered as one naming AllowHost is. Read only, and no
+	// phone writes under them: a phone signs for one origin, AllowHost. nil on
+	// a listener on loopback alone, where the guard needs no list.
+	Addresses []string
 	// Phones are the phones that may decide under AllowHost; nil for none.
 	Phones *phone.Store
 	// Name is what to ask the person this command runs as about their name, as
@@ -402,10 +409,11 @@ func errText(err error) string {
 // machines out, but not a web page in the same browser: through DNS
 // rebinding a foreign site can reach a port on loopback under its own host
 // name. Checking Host refuses that, and checking Origin on writes refuses a
-// cross-site form post. AllowHost widens the first check by exactly one name,
-// and for reading only: whoever reaches the proxy in front of it is not known
-// here, so nothing that comes through it may write — but for what a phone
-// proves by a signature or a one-time code (signedPaths).
+// cross-site form post. Addresses widens the first check to this machine's own
+// addresses, and AllowHost by one more name beside them, and both for reading
+// only: whoever reaches the page from the network is not known here, so
+// nothing that comes from there may write — but for what a phone proves by a
+// signature or a one-time code (signedPaths).
 //
 // When the page listens on the network, the Host names no place: a client
 // chooses it, so the peer of the connection decides whether the request came
@@ -468,10 +476,14 @@ func (s *Server) guard(next http.Handler) http.Handler {
 		}
 		if !LoopbackHost(r.Host) {
 			if !s.allowedHost(r.Host) {
-				http.Error(w, "jaira web answers only on 127.0.0.1", http.StatusForbidden)
+				http.Error(w, "jaira web does not answer for this host", http.StatusForbidden)
 				return
 			}
-			if !reads && !signedPaths[r.URL.Path] {
+			// A write comes from this machine, or it is refused: the peer of
+			// the connection says so, not the host the client names. A
+			// listener on one address of this machine is reached from here
+			// too, and the person at the keyboard writes there.
+			if !reads && !signedPaths[r.URL.Path] && !local(r) {
 				writeError(w, http.StatusForbidden, errReadOnlyHost)
 				return
 			}
@@ -483,9 +495,14 @@ func (s *Server) guard(next http.Handler) http.Handler {
 			}
 			r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
 		} else if !reads {
-			if o := r.Header.Get("Origin"); o != "" && !LoopbackHost(strings.TrimPrefix(strings.TrimPrefix(o, "http://"), "https://")) {
-				http.Error(w, "cross-origin write refused", http.StatusForbidden)
-				return
+			// The origin of a write is the page it comes from: a browser sends
+			// one on every post, and it names the address the page is at.
+			if o := r.Header.Get("Origin"); o != "" {
+				oh := hostOf(strings.TrimPrefix(strings.TrimPrefix(o, "http://"), "https://"))
+				if !LoopbackHost(oh) && !s.ownAddress(oh) {
+					http.Error(w, "cross-origin write refused", http.StatusForbidden)
+					return
+				}
 			}
 			// A proxy may put its upstream's name, 127.0.0.1, into Host. What
 			// it adds beside it still says the request came through one.
@@ -531,9 +548,11 @@ func hostOf(addr string) string {
 	return host
 }
 
-// readOnly reports whether r came in through the proxy AllowHost is for.
+// readOnly reports whether a write may not go through: it came from another
+// machine, the peer of the connection says so, or it came in through the proxy
+// AllowHost is for.
 func (s *Server) readOnly(r *http.Request) bool {
-	return !LoopbackHost(r.Host) || s.AllowHost != "" && proxied(r)
+	return !local(r) || s.AllowHost != "" && proxied(r)
 }
 
 func proxied(r *http.Request) bool {
@@ -546,8 +565,18 @@ func proxied(r *http.Request) bool {
 }
 
 func (s *Server) allowedHost(hostport string) bool {
-	host := hostOf(hostport)
-	return s.AllowHost != "" && strings.EqualFold(strings.TrimSuffix(host, "."), s.AllowHost)
+	host := strings.TrimSuffix(hostOf(hostport), ".")
+	if s.AllowHost != "" && strings.EqualFold(host, s.AllowHost) {
+		return true
+	}
+	return s.ownAddress(host)
+}
+
+// ownAddress says whether the host is an address of this machine that the
+// listener is on.
+func (s *Server) ownAddress(host string) bool {
+	// An IPv6 address is hex, and whoever types it may spell it in either case.
+	return slices.ContainsFunc(s.Addresses, func(a string) bool { return strings.EqualFold(a, host) })
 }
 
 // ParseAllowHost checks the name for Server.AllowHost: a bare host name or IP
@@ -798,4 +827,59 @@ func writeError(w http.ResponseWriter, status int, err error) {
 // Listen opens a listener on host. port 0 picks a free one.
 func Listen(host string, port int) (net.Listener, error) {
 	return net.Listen("tcp", net.JoinHostPort(host, strconv.Itoa(port)))
+}
+
+// OwnAddresses are the addresses of this machine that the listener answers on
+// from another machine, and so the hosts the guard answers there beside
+// AllowHost: the address the listener is on when it names one, and every
+// address of the machine when it is the wildcard. nil for a loopback listener,
+// which nothing on another machine reaches.
+//
+// The listener says what it answers on, not the address that was asked for: Go
+// opens a wildcard for 0.0.0.0 as a socket of both families, so the listener
+// reports ::; where it cannot, it reports 0.0.0.0 and answers IPv4 alone. A
+// link-local address is left out: no browser on another machine can type it.
+func OwnAddresses(l net.Listener) []string {
+	addr, _, err := net.SplitHostPort(l.Addr().String())
+	if err != nil {
+		return nil
+	}
+	ip := net.ParseIP(addr)
+	if ip != nil && ip.IsLoopback() {
+		return nil
+	}
+	if ip != nil && !ip.IsUnspecified() {
+		if ip.IsLinkLocalUnicast() {
+			return nil // no other machine types it without the zone
+		}
+		return []string{ip.String()}
+	}
+	ipv4only := ip != nil && ip.To4() != nil
+	ifaces, err := net.Interfaces()
+	if err != nil {
+		return nil
+	}
+	own := make([]string, 0, len(ifaces))
+	for _, iface := range ifaces {
+		// An interface without a carrier keeps its address and reaches
+		// nothing: a bridge no container is on, say.
+		if iface.Flags&net.FlagRunning == 0 {
+			continue
+		}
+		addrs, err := iface.Addrs()
+		if err != nil {
+			continue
+		}
+		for _, a := range addrs {
+			n, ok := a.(*net.IPNet)
+			if !ok || n.IP.IsLoopback() || n.IP.IsLinkLocalUnicast() || n.IP.IsUnspecified() {
+				continue
+			}
+			if ipv4only && n.IP.To4() == nil {
+				continue
+			}
+			own = append(own, n.IP.String())
+		}
+	}
+	return own
 }
