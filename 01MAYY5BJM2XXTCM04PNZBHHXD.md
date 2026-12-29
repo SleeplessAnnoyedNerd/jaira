@@ -41,7 +41,7 @@ commits:
   - ca83f3cab
   - 85d63f68a
 created-at: 2026-12-28T18:21:19Z
-updated-at: 2026-12-29T10:49:35Z
+updated-at: 2026-12-29T11:10:46Z
 claimed-by: CPSEGJ-1809251
 claimed-at: 2026-12-28T18:21:28Z
 updated-by: Dietmar Schinnerl
@@ -206,3 +206,4 @@ Left standing: with a taken port the command exits 1 "cannot listen" where it us
 - blocker: the --allow-host refusal knew only the spellings the parse reads as an address, so "--bind 0.0.0.0 --allow-host ip6-localhost" started and printed "on another machine: http://ip6-localhost:<port>" - the client own loopback. The command now asks the resolver as well, once at startup: a name that resolves to a loopback address is refused like the numeric spellings are. The guard keeps to the spellings it can read without a lookup, because it asks per request and a name there would mean a lookup per request.
 - the loopback test did not trim the trailing dot that allowedHost and ParseAllowHost trim: "Host: localhost." was refused where "Host: localhost" was answered. It trims now.
 Round 5 repairs hold: every numeric spelling of a loopback address is refused, and the peer rule covers them - a request naming 127.1 or 2130706433 from another machine answers "this request does not come from this machine".
+- **2026-12-29 11:10 · Dietmar Schinnerl** — bughunt: change: blocker: internal/cli/web.go:237 (loopbackName at :346) - class: an --allow-host that no client on the network can reach is accepted when the name is digits and dots that no resolver reads as an address - the refusal now knows the numeric spellings of a loopback address and the names a resolver answers with a loopback address, but a name that is meant to be an address and is none still goes through, and the command prints it as the address another machine is to type; example: jaira web --no-open --bind 0.0.0.0 --allow-host 1.2.3.4.5 starts and prints "on another machine: http://1.2.3.4.5:46177", while getent hosts 1.2.3.4.5 exits 2 and Go answers "lookup 1.2.3.4.5: no such host" - no machine can open what the command says to type; the same for 256.1.1.1, 300.1.1.1, 08 and 1.2.3.4.5.6, and with --bind 192.168.0.196 as well; this is the half of the round 6 blocker that 064d70e0f did not repair - that note records only that a name that resolves to a loopback address is refused, which holds; the definition of done item 3 (it says what to type on the other machine) is false for this class, and docs/COMMANDS.md:58 and core/release/notes/ZBHHXD.md:2 promise that a name no client types is refused; ran: the binary built from HEAD (064d70e0f), getent hosts and Go, the exit codes and the printed lines checked
