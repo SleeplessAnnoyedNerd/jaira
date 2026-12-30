@@ -25,10 +25,13 @@ blocked-by: []
 related: []
 commits: []
 created-at: 2026-12-30T05:08:29Z
-updated-at: 2026-12-30T05:29:16Z
+updated-at: 2026-12-30T05:29:34Z
 updated-by: Dietmar Schinnerl
 claimed-by: CPSEGJ-3645390
 claimed-at: 2026-12-30T05:29:11Z
+outcome-what: "there is a script that serves the page to the LAN over https, with a certificate of its own"
+outcome-why: "the Overview needs a secure page, and a proxy on this machine gives both that and the device state"
+outcome-resolves: "a person on the LAN opens the Overview over https, without the tailnet a proxy of one's own"
 ---
 
 # scripts/jaira-lan.sh serves the page to the LAN over https
