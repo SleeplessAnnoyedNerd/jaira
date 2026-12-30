@@ -28,13 +28,23 @@ related: []
 follows: 01MAYY5BJM2XXTCM04PNZBHHXD
 commits: []
 created-at: 2026-12-30T05:08:14Z
-updated-at: 2026-12-30T05:29:29Z
+updated-at: 2026-12-30T05:29:56Z
 updated-by: Dietmar Schinnerl
 claimed-by: CPSEGJ-3645390
 claimed-at: 2026-12-30T05:28:59Z
 outcome-what: "the network reads the Overview of the board without a device, over plain http"
 outcome-why: "the Overview is a device view, and a browser only lets a page use a passkey on a secure page, so it was closed to whoever is not at the machine"
 outcome-resolves: "a person on the LAN reads the Overview of the board, and nothing else opens"
+review-summary: |-
+  Three questions, and the answers.
+
+  A simpler shape: the flag could have opened the whole phone machinery for the network, but the other signed paths are writes - a decision, a message, a question - and the ask, which writes to the store. The shape that keeps the network's power to look and not to change anything is a list of the three read paths and nothing else: one map, consulted by the guard before the phone check and by the handlers that serve them.
+
+  Does it fit what is here: the store already keeps the answers and reads them for a signed look, so AnswersTrusted is that read without the signature and openTrusted is the decoding that open does after the check. The page already sends the payload of a look; it sends it alone where it sends a signed envelope, and the store reads it the same way either way. The flag reaches the page through the answer the page already asks for.
+
+  Speculative: nothing. One boolean, the three paths the Overview reads, and a flag in an answer that already exists.
+
+  The right place: the check belongs in the guard, where every request passes, and in the handlers of those paths, and nowhere else. The store has a second way in, as a store has to have for a caller that has already checked - and core/web is that caller.
 ---
 
 # jaira web --lan serves the Overview to the network without a passkey
