@@ -1,7 +1,7 @@
 ---
 id: 01MB2NK26VZHM4M8KG64PJP6Q1
 title: scripts/jaira-lan.sh serves the page to the LAN over https
-status: testing
+status: signoff
 ready: true
 creator: Dietmar Schinnerl
 assignee: Dietmar Schinnerl
@@ -25,7 +25,7 @@ blocked-by: []
 related: []
 commits: []
 created-at: 2026-12-30T05:08:29Z
-updated-at: 2026-12-30T10:11:34Z
+updated-at: 2026-12-30T10:12:08Z
 updated-by: Dietmar Schinnerl
 claimed-by: CPSEGJ-3645390
 claimed-at: 2026-12-30T05:29:11Z
@@ -40,6 +40,7 @@ review-verdict: "accept: the script brings the page up over https and says what 
 review-round: 1
 review-verdict-gaps: "note: limit: the certificate has to be trusted on the machine that opens the page, or the browser does not treat the page as secure and the passkey cannot be used; the script prints the four ways and does none of them, for trusting a certificate is the machine owner's call and needs root there"
 review-check: "1. JAIRA_BIN=/path/to/jaira-with---bind scripts/jaira-lan.sh\n   It prints the URL to open, the hosts line for the machine that opens it, the certificate and the four ways to trust it, and how to register a device.\n2. On another machine of the same network: add the hosts line, copy the certificate as the instructions say, and open the URL.\n3. The board answers over https there, and the page is a secure page: the browser lets it use a passkey.\n4. Ctrl-C stops the script, and both jaira and the proxy go with it."
+given-back: 0 before round 1
 ---
 
 # scripts/jaira-lan.sh serves the page to the LAN over https
