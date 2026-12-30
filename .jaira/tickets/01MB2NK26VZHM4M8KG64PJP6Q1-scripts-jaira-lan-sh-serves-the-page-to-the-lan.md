@@ -25,7 +25,7 @@ blocked-by: []
 related: []
 commits: []
 created-at: 2026-12-30T05:08:29Z
-updated-at: 2026-12-30T10:10:42Z
+updated-at: 2026-12-30T10:11:34Z
 updated-by: Dietmar Schinnerl
 claimed-by: CPSEGJ-3645390
 claimed-at: 2026-12-30T05:29:11Z
@@ -70,3 +70,4 @@ review-check: "1. JAIRA_BIN=/path/to/jaira-with---bind scripts/jaira-lan.sh\n   
 - **2026-12-30 10:09 · Dietmar Schinnerl** — bughunt: change: scripts/jaira-lan.sh - the proxy was started and then left to a half second's sleep: a proxy that died - a certificate it cannot read, a port that is taken - left the person with an address that answers nothing and no word that it had stopped. It waits for the proxy now, as it waits for jaira.
 - **2026-12-30 10:09 · Dietmar Schinnerl** — bughunt: change: scripts/jaira-lan.sh - the hosts line was broken where the address of this machine is not known: it read 'echo " jaira.lan" | sudo tee -a /etc/hosts'. It says to add it by hand there.
 - **2026-12-30 10:09 · Dietmar Schinnerl** — bughunt: done at e9a4cce15 - first hunt, 2 findings (2 change, 0 of them blockers, 0 pre-existing); concurrency, error paths, input, permissions checked; files: scripts/jaira-lan.sh core/release/notes/PJP6Q1.md
+- **2026-12-30 10:11 · Dietmar Schinnerl** — bughunt: done at 22828b997 - fix check, 0 findings (0 change, 0 of them blockers, 0 pre-existing); concurrency, error paths, input, permissions checked; files: .jaira/lanes/testing.md scripts/jaira-lan.sh core/release/notes/PJP6Q1.md
