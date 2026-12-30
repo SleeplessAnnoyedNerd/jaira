@@ -1,0 +1,51 @@
+---
+id: 01MB2NK26VZHM4M8KG64PJP6Q1
+title: scripts/jaira-lan.sh serves the page to the LAN over https
+status: backlog
+ready: true
+creator: Dietmar Schinnerl
+assignee: Dietmar Schinnerl
+goal: "There is a script that serves jaira web to the LAN over https, with a certificate of its own, so that a browser on another machine treats the page as a secure page and the device features work."
+context: |-
+  What is wrong today: the Overview of the board needs a page a passkey has unlocked, and a browser only lets a page use a passkey on a secure page. So a person on the LAN reads the board over plain http - that is ZBHHXD - but the Overview stays closed to them.
+
+  What triggered it: the person opened the Overview from another machine on ZBHHXD's branch and got "The Overview is shown only on a registered device, under the name jaira web was given with --allow-host." A proxy on this machine answers both halves of that: it connects from loopback, so the peer is this machine and the server serves the device state (measured through such a proxy: the page gets {"host":"<name>",...} from /api/phone), and https makes the page a secure page.
+
+  How it works: jaira web listens on loopback with --allow-host set to the name the page is served under, and ssl-proxy (~/bin/ssl-proxy-linux-amd64) terminates TLS in front of it. The certificate is made once with openssl and kept, so that the passkeys registered under that name stay valid. The name has to be a name and not an address, because a passkey is bound to the name the browser sees; the machine that opens the page has to resolve it to this one.
+
+  What is already known or ruled out:
+  - The certificate has to be trusted on the machine that opens the page, or the browser does not treat the page as secure and the passkey cannot be used at all. The script says how on Linux, macOS and Windows.
+  - The script needs a jaira that has --bind, which no release has yet; it says so instead of failing obscurely.
+  - Without the script the same is done by hand: tailscale serve in front of jaira web, over https, with --allow-host set to the name it serves. The script is the same thing with a certificate of its own, for a LAN without tailscale.
+definition-of-done: "scripts/jaira-lan.sh starts jaira web on loopback and a TLS proxy in front of it, and stops both when it is stopped"
+tags:
+  - web
+  - docs
+blocked-by: []
+related: []
+commits: []
+created-at: 2026-12-30T05:08:29Z
+updated-at: 2026-12-30T05:08:29Z
+---
+
+# scripts/jaira-lan.sh serves the page to the LAN over https
+
+## Definition of Done
+
+- [ ] scripts/jaira-lan.sh starts jaira web on loopback and a TLS proxy in front of it, and stops both when it is stopped
+- [ ] it makes a certificate for the name the page is served under, once, and keeps it, so the passkeys under that name stay valid
+- [ ] it prints what the machine that opens the page has to do: resolve the name, trust the certificate, and how to register a device
+- [ ] it says clearly when it cannot: no jaira with --bind on the path, no openssl, no ssl-proxy, or a port already taken
+- [ ] the release note mentions it
+
+## Options
+
+- [ ] brainstorm
+- [ ] planning
+
+## Plan
+
+<Steps, in order — filled in by the pre-process step, or by you.>
+
+## Progress
+
