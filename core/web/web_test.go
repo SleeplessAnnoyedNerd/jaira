@@ -868,25 +868,27 @@ func TestAClientFromTheNetworkGetsNoPersonalState(t *testing.T) {
 
 // With --lan the network reads the Overview of the board without a device:
 // what the cockpit said of each project, what ran here and which agents run
-// here. Nothing is written, and the private reads stay closed.
+// here, and the conversations. Nothing is written.
 func TestALanReadsTheOverviewAndNothingElse(t *testing.T) {
 	const own = "192.168.0.196"
 	// The payload of a look, without a signature.
 	payload := fmt.Sprintf(`{"ids":[],"last":[],"at":%d}`, time.Now().Unix())
 	body := fmt.Sprintf(`{"payload":%q}`, payload)
 	for _, c := range []struct {
-		name, target string
-		want         int
+		name, method, target string
+		want                 int
 	}{
-		{"what the cockpit said", "/api/asks/answers", 200},
-		{"what ran here", "/api/summary", 200},
-		{"which agents run here", "/api/workers", 200},
-		{"a decision is a write", "/api/decisions", 403},
-		{"an ask writes to the store", "/api/asks", 403},
-		{"the messages stay closed", "/api/messages", 403},
+		{"what the cockpit said", "POST", "/api/asks/answers", 200},
+		{"what ran here", "POST", "/api/summary", 200},
+		{"which agents run here", "POST", "/api/workers", 200},
+		{"the conversations", "GET", "/api/messages", 200},
+		{"a decision is a write", "POST", "/api/decisions", 403},
+		{"an ask writes to the store", "POST", "/api/asks", 403},
+		{"a reply acts as the person", "POST", "/api/messages/send", 403},
+		{"a message is a write", "POST", "/api/messages", 403},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			r := httptest.NewRequest("POST", c.target, strings.NewReader(body))
+			r := httptest.NewRequest(c.method, c.target, strings.NewReader(body))
 			r.Host = own
 			// The peer is another machine; the connection was made to this
 			// machine's own address.

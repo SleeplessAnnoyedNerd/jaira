@@ -38,12 +38,22 @@ command -v "$JAIRA" >/dev/null 2>&1 || die "no '$JAIRA' on the path"
 command -v openssl >/dev/null 2>&1 || die "no openssl on the path"
 [ -x "$PROXY" ] || die "no ssl-proxy at '$PROXY' (set SSL_PROXY to where it is)"
 
-# --bind came with the branch this script belongs to; a jaira older than that
-# has no way to listen on loopback alone with a name of its own.
-"$JAIRA" web --help 2>&1 | grep -q -- '--bind' ||
-  die "'$JAIRA' has no --bind; set JAIRA_BIN to a build that has it"
-
 mkdir -p "$STATE"
+
+# --bind came with the branch this script belongs to, and no release has it yet.
+# So when the jaira on the path cannot listen on an address of its own, the
+# branch is built here and used.
+if ! "$JAIRA" web --help 2>&1 | grep -q -- '--bind'; then
+  root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+  if [ -f "$root/go.mod" ] && command -v go >/dev/null 2>&1; then
+    echo "jaira-lan: building the jaira of this branch, for it has --bind"
+    (cd "$root" && go build -o "$STATE/jaira" ./cmd/jaira) ||
+      die "could not build the jaira of this branch; set JAIRA_BIN to a build that has --bind"
+    JAIRA="$STATE/jaira"
+  else
+    die "'$JAIRA' has no --bind; set JAIRA_BIN to a build that has it"
+  fi
+fi
 
 # The certificate is for the name the page is served under: a passkey is bound
 # to it, and a browser only accepts one for the name it sees. It is made once

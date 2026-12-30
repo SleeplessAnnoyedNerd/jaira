@@ -157,7 +157,7 @@ func (s *Server) handleUnread(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, Unread{Unread: n, ReadOnly: errors.Is(ownMessages(r), errMessagesLocked)})
+	writeJSON(w, http.StatusOK, Unread{Unread: n, ReadOnly: errors.Is(ownMessages(r), errMessagesLocked) && !s.LAN})
 }
 
 // handleMessages answers a GET on this computer and, from anywhere else, a POST
@@ -172,7 +172,10 @@ func (s *Server) handleMessages(w http.ResponseWriter, r *http.Request) {
 			answerPhone(w, err)
 			return
 		}
-	} else if err := ownMessages(r); err != nil {
+	} else if err := ownMessages(r); err != nil && !s.LAN {
+		// A trusted network reads the conversations: they are the person's,
+		// and the owner said the network is theirs. Writing in them is not
+		// reading: that stays behind a device.
 		writeError(w, http.StatusForbidden, err)
 		return
 	}
