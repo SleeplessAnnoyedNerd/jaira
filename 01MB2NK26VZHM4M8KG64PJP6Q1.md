@@ -25,7 +25,7 @@ blocked-by: []
 related: []
 commits: []
 created-at: 2026-12-30T05:08:29Z
-updated-at: 2026-12-30T05:17:34Z
+updated-at: 2026-12-30T05:17:40Z
 updated-by: Dietmar Schinnerl
 ---
 
@@ -39,7 +39,8 @@ updated-by: Dietmar Schinnerl
   proof: scripts/jaira-lan.sh makes the certificate with openssl once, in ~/.jaira/lan, and keeps it; the certificate is for the name the page is served under, with the name and localhost and 127.0.0.1 as subject alternative names, so a passkey can be bound to it
 - [x] it prints what the machine that opens the page has to do: resolve the name, trust the certificate, and how to register a device
   proof: scripts/jaira-lan.sh prints the URL, the hosts line for the machine that opens the page, the certificate path and how to trust it on Linux, macOS and Windows, and how to register a device; measured: the output names the address of this machine and the certificate
-- [ ] it says clearly when it cannot: no jaira with --bind on the path, no openssl, no ssl-proxy, or a port already taken
+- [x] it says clearly when it cannot: no jaira with --bind on the path, no openssl, no ssl-proxy, or a port already taken
+  proof: measured: with the installed jaira 0.8.8, which has no --bind, the script says 'jaira web has no --bind; set JAIRA_BIN to a build that has it' and exits 1; with the port taken it says 'jaira web stopped: jaira: cannot listen on 127.0.0.1:7420: ... address already in use' and exits 1
 - [ ] the release note mentions it
 
 ## Options
