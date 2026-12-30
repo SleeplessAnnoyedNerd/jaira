@@ -138,8 +138,9 @@
   async function readSession() {
     const o = await phone.read();
     // What the cockpit answered is read only while the page is unlocked - or
-    // while the network is trusted, which reads without a device.
-    if (!o && !mayRead) { asks = {}; questions = undefined; records = []; recordsError = ''; closeError = ''; sentAnswers = {}; prepared = {}; stands = {}; hasLast = false; summary = undefined; workers = undefined; }
+    // while the network is trusted, which reads without a device. A page that
+    // was unlocked and is locked now shows none of it, trusted or not.
+    if (!o && (!mayRead || phone.info)) { asks = {}; questions = undefined; records = []; recordsError = ''; closeError = ''; sentAnswers = {}; prepared = {}; stands = {}; hasLast = false; summary = undefined; workers = undefined; }
     return o;
   }
 
@@ -192,7 +193,7 @@
     let next: Asked;
     try {
       const o = await readSession();
-      if (!o) { isLockedOut = kind !== 'questions' && kind !== 'prepared' && !isView(kind); return; }
+      if (!o) { delete asks[key]; isLockedOut = kind !== 'questions' && kind !== 'prepared' && !isView(kind); return; }
       await sendAsk(await sign(o, 'ask', project.key, askPayload(kind, ticket, text, a.id, phone.here(), isView(kind) && of === '')));
       next = { ...a, isSent: true };
     } catch (e) {
@@ -513,7 +514,7 @@
     {:else if phone.info}<p class="text-muted-foreground px-4 py-12 text-center">Unlock the page to see what runs on the computer.</p>
     {:else if readAt}<p class="text-muted-foreground px-4 py-12 text-center">The Overview is shown on the computer that runs jaira web, or behind a proxy in front of it, where a registered device unlocks it.</p>{/if}
   {:else}
-  {#if isLockedOut}<MessageCard message={messageOf({ kind: 'locked' }, 'Nothing was sent: the page is locked. Unlock it and press again; what you typed is kept.')} isAlert />{/if}
+  {#if isLockedOut}<MessageCard message={messageOf({ kind: 'locked' }, phone.info ? 'Nothing was sent: the page is locked. Unlock it and press again; what you typed is kept.' : 'Nothing was sent: the decisions are made on the computer that runs jaira web, or behind a proxy in front of it.')} isAlert />{/if}
   {#if until !== undefined}
     <section class="mt-3" aria-label="Questions from the chats">
       {#each gone.slice(0, DECIDED_SHOWN) as [key, q] (key)}

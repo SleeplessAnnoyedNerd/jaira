@@ -41,8 +41,10 @@ export function usePhone() {
     async load(): Promise<PhoneInfo | undefined> {
       const got = await fetchPhone();
       lan = got.lan === true;
-      if (got.host !== location.hostname || !window.PublicKeyCredential) return undefined;
+      // The clock of the computer, whatever this page may do with it: a look
+      // is signed with it, and a clock that is off is refused.
       ahead = got.now - Date.now() / 1000;
+      if (got.host !== location.hostname || !window.PublicKeyCredential) return undefined;
       info = got;
       return got;
     },

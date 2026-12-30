@@ -169,7 +169,11 @@ on a locked page too. Once unlocked it has two tabs. No cockpit has to be open.
 
 **Overview** in the bar at the bottom shows, once the page is unlocked, first a
 Summary and then what the cockpit's Overview window shows. It only reads: nothing
-on the board and no worker changes. The one thing you switch there stands above it:
+on the board and no worker changes. The one thing you switch there stands above it.
+
+A page that is not unlocked shows the Overview only where the owner trusts the
+network: with `jaira web --lan`, the Overview is read without a device, and nothing
+else opens - no decision, no message, no question of the chats, no whereabouts.
 
 - **Where you are** says for every project of the computer whether you are at the
   computer, on the phone or away, with a switch for each and for all, as `jaira
@@ -228,7 +232,9 @@ on the board and no worker changes. The one thing you switch there stands above 
 - Translate and Explain are signed the same way, each press once, and their
   answers go only to a page that is unlocked: while it is locked nobody makes your
   cockpit ask a model, reads the questions of your chats or answers one, or sees
-  the Overview, its Summary and its last state included.
+  the Overview, its Summary and its last state included. With `jaira web --lan`
+  the Overview is read without a device - the questions of the chats are not, and
+  nothing is decided, asked or written from there.
 - A new ticket and an assignee are signed with their whole content, for one project,
   and count once. Unsigned, changed on the way, sent a second time or more than two
   minutes after it was signed, nothing is written.

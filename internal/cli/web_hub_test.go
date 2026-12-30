@@ -436,6 +436,19 @@ func TestAPhoneRegisteredForOneProjectGoesOn(t *testing.T) {
 	}
 }
 
+// The --lan flag reaches the server: the phone answer says the network may
+// read the Overview.
+func TestTheLanFlagReachesTheServer(t *testing.T) {
+	ada, _ := twoBoards(t)
+	hub := newWebHub(ada, "", true, nil)
+	t.Cleanup(hub.Close)
+	var got web.Phone
+	webGet(t, hub.Handler(), pathOf(ada)+"/api/phone", &got)
+	if !got.LAN {
+		t.Errorf("the phone answer says lan=%v; want true", got.LAN)
+	}
+}
+
 func webDoAs(t *testing.T, h http.Handler, host, path, body string) *httptest.ResponseRecorder {
 	t.Helper()
 	r := httptest.NewRequest("POST", path, strings.NewReader(body))

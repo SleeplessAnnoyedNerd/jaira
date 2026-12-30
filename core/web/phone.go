@@ -153,7 +153,11 @@ func (s *Server) handleAnswers(w http.ResponseWriter, r *http.Request) {
 	}
 	var records []phone.AskRecord
 	var err error
-	if s.trusted(r.URL.Path) {
+	if s.Phones == nil {
+		writeError(w, http.StatusNotFound, errors.New("no device is known here"))
+		return
+	}
+	if s.trusted(r.URL.Path, body) {
 		records, err = s.Phones.AnswersTrusted(body)
 	} else {
 		records, err = s.Phones.Answers(body)

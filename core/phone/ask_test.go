@@ -1,6 +1,7 @@
 package phone_test
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -28,6 +29,38 @@ func answers(t *testing.T, s *phone.Store, d *phonetest.Device, c *clock, ids ..
 		t.Fatal(err)
 	}
 	return got
+}
+
+// A look without a signature, for a network the owner trusts: the payload is
+// taken as it is written and the answers it names come back as they do for a
+// signed one. The page-open the cockpit reads is not written for it, for no
+// device opened this - the signed one does write it.
+func TestALookWithoutASignatureIsAnsweredForATrustedNetwork(t *testing.T) {
+	s, d, c := registered(t)
+	if err := s.SubmitAsk(d.Ask(d.Open(c.at.Add(time.Hour)), c.ask("a"))); err != nil {
+		t.Fatal(err)
+	}
+	payload, err := json.Marshal(phone.Look{IDs: []string{strings.Repeat("a", 32)}, At: c.at.Unix()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := s.AnswersTrusted(phone.Signed{Payload: string(payload)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 1 || got[0].State != phone.Waiting {
+		t.Fatalf("answers = %+v; want the ask that was filed", got)
+	}
+	open := filepath.Join(s.Home, "phone", "projects", s.Project, "page.json")
+	if _, err := os.Stat(open); !os.IsNotExist(err) {
+		t.Fatalf("the trusted answer wrote %s; want no page-open, for no device opened this", open)
+	}
+	if got := answers(t, s, d, c, "a"); len(got) != 1 {
+		t.Fatalf("answers = %+v; want the ask that was filed", got)
+	}
+	if _, err := os.Stat(open); err != nil {
+		t.Fatalf("the signed answer wrote no page-open: %v", err)
+	}
 }
 
 func TestAnAskGoesToTheCockpitOnceAndItsAnswerBack(t *testing.T) {

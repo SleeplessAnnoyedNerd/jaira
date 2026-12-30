@@ -201,10 +201,11 @@ the switcher; every change that comes from there is refused, unless a
 registered device signed it over https: a decision, an answer, a new ticket, an
 assignee, a message.
 
-With --lan the network reads the Overview of the board as well - what the
-cockpit says of each project, what ran here, which agents run here - without a
-device and without https. Nothing is written: the messages, the phone
-decisions, the whereabouts and every change stay refused.
+With --bind 0.0.0.0 --lan the network reads the Overview of the board as well
+- what the cockpit says of each project, what ran here, which agents run here -
+without a device and without https. Nothing is written: the messages, the
+phone decisions, the whereabouts, the open questions of the chats and every
+change stay refused.
 
 A phone or a computer may decide there as well, once 'jaira web device add'
 registered it, for every project in the switcher: ok, fix or ticket on each
@@ -281,6 +282,9 @@ Stop it with Ctrl-C.`,
 			for _, line := range webStartup(l, portOf, allowHost) {
 				fmt.Fprintln(cmd.OutOrStdout(), line)
 			}
+			if lan && web.LoopbackHost(bind) {
+				fmt.Fprintf(cmd.OutOrStdout(), "jaira web: --lan says the network is trusted, and nothing reaches the page while it listens on loopback alone; --bind 0.0.0.0 opens it\n")
+			}
 			if logPath != "" {
 				fmt.Fprintf(cmd.OutOrStdout(), "jaira web: log %s\n", logPath)
 			}
@@ -317,7 +321,7 @@ Stop it with Ctrl-C.`,
 	}
 	cmd.Flags().IntVar(&port, "port", 0, "port to listen on (default: a free one)")
 	cmd.Flags().StringVar(&bind, "bind", "127.0.0.1", "address to listen on (default: 127.0.0.1); 0.0.0.0 listens on every interface, where another machine reads the board and writes nothing")
-	cmd.Flags().BoolVar(&lan, "lan", false, "let the network read the Overview of the board without a device: what ran here, which agents run here, what the cockpit says of each project. Nothing is written, and the messages, the phone decisions and the whereabouts stay closed")
+	cmd.Flags().BoolVar(&lan, "lan", false, "let the network read the Overview of the board without a device: what ran here, which agents run here, what the cockpit says of each project. It needs --bind to reach the network at all. Nothing is written, and the messages, the phone decisions and the whereabouts stay closed")
 	cmd.Flags().BoolVar(&noOpen, "no-open", false, "print the address but do not open a browser")
 	cmd.Flags().StringVar(&allowHost, "allow-host", "", "one more host name to answer, for reading and for what a registered device signs: the name a private proxy on this machine passes on. A listener on the network answers its own addresses without it")
 	cmd.AddCommand(newWebPhoneCmd(), newWebDecisionsCmd(), newWebAsksCmd())

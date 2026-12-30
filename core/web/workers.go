@@ -66,7 +66,7 @@ func (s *Server) handleWorkers(w http.ResponseWriter, r *http.Request) {
 	if !readBody(w, r, &body) {
 		return
 	}
-	if !s.trusted(r.URL.Path) {
+	if !s.trusted(r.URL.Path, body) {
 		if _, err := s.Phones.Answers(body); err != nil {
 			answerPhone(w, err)
 			return

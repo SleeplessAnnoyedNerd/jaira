@@ -908,6 +908,32 @@ func TestALanReadsTheOverviewAndNothingElse(t *testing.T) {
 	}
 }
 
+// Under --lan a request that carries a signature is checked as it always was:
+// the trusted path is for a request that carries none. A page with a device
+// keeps what it proves.
+func TestALanChecksASignedRequestAsBefore(t *testing.T) {
+	const own = "192.168.0.196"
+	look := fmt.Sprintf(`{"ids":[],"last":[],"at":%d}`, time.Now().Unix())
+	body := fmt.Sprintf(`{"payload":%q,"signature":"AAAA","session":{}}`, look)
+	r := httptest.NewRequest("POST", "/api/summary", strings.NewReader(body))
+	r.Host = own
+	r.RemoteAddr = "192.168.0.5:54321"
+	r = r.WithContext(context.WithValue(r.Context(), http.LocalAddrContextKey,
+		&net.TCPAddr{IP: net.ParseIP(own), Port: 7420}))
+	w := httptest.NewRecorder()
+	srv := &Server{
+		Source: &fakeSource{},
+		LAN:    true,
+		Phones: &phone.Store{Registry: &phone.Registry{Home: t.TempDir()}, Project: "p"},
+	}
+	srv.Handler().ServeHTTP(w, r)
+	// The phone answers a signature it cannot check with 409, not with the
+	// 200 the trusted path would give.
+	if w.Code != http.StatusConflict {
+		t.Fatalf("%d %s; want 409, the signature is checked", w.Code, w.Body)
+	}
+}
+
 func TestParseAllowHost(t *testing.T) {
 	for raw, want := range map[string]string{
 		"board.example.ts.net": "board.example.ts.net", "Board.": "Board", "server": "server", "100.64.0.7": "100.64.0.7",

@@ -298,7 +298,7 @@ wait:
 // Handler is the whole address. A project's Server guards what is under its
 // path itself, as it knows which writes a phone signs; the rest is guarded here.
 func (h *Hub) Handler() http.Handler {
-	front := &Server{AllowHost: h.AllowHost, LAN: h.LAN, Log: h.Log}
+	front := &Server{AllowHost: h.AllowHost, Log: h.Log}
 	guarded := func(f http.HandlerFunc) http.Handler { return front.logged(front.guard(f)) }
 	dist, err := fs.Sub(distFS, "ui/dist")
 	if err != nil {

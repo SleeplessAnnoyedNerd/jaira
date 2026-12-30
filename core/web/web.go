@@ -491,7 +491,7 @@ func (s *Server) guard(next http.Handler) http.Handler {
 		if !reads && signedPaths[r.URL.Path] {
 			// A trusted network reads the Overview without a device;
 			// everything else needs one that proves itself over https.
-			if !s.trusted(r.URL.Path) {
+			if !s.lanPath(r.URL.Path) {
 				if s.Phones == nil || !phone.OriginOf(r.Header.Get("Origin"), s.AllowHost) {
 					writeError(w, http.StatusForbidden, errPhoneOnly)
 					return
@@ -572,13 +572,22 @@ func writable(r *http.Request) bool {
 // lanPaths are the reads of the Overview that a trusted network may answer
 // without a device: what the cockpit said of each project, what ran here and
 // which agents run here. Every other path stays behind a device, the writes
-// among them.
+// among them - a path added here later would be wide open, for the guard
+// would let it past the phone check and the read-only rule with it.
 var lanPaths = map[string]bool{"/api/asks/answers": true, "/api/summary": true, "/api/workers": true}
 
-// trusted says whether the path may be read without a signature: the owner
-// said the network is trusted.
-func (s *Server) trusted(path string) bool {
+// lanPath says whether the path is one of the reads a trusted network may
+// answer without a device.
+func (s *Server) lanPath(path string) bool {
 	return s.LAN && lanPaths[path]
+}
+
+// trusted says whether the request may be read without a signature: the owner
+// said the network is trusted, the path is one of the reads that may, and the
+// request carries no signature to check. A request that carries one is checked
+// as it always was, so that a page with a device keeps what it proves.
+func (s *Server) trusted(path string, in phone.Signed) bool {
+	return s.lanPath(path) && len(in.Signature) == 0
 }
 
 func proxied(r *http.Request) bool {

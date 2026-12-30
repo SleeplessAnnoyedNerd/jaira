@@ -1,6 +1,7 @@
 package web
 
 import (
+	"errors"
 	"net/http"
 	"time"
 
@@ -68,16 +69,25 @@ func (s *Server) handleSummary(w http.ResponseWriter, r *http.Request) {
 	if !readBody(w, r, &body) {
 		return
 	}
-	if !s.trusted(r.URL.Path) {
+	if !s.trusted(r.URL.Path, body) {
 		if _, err := s.Phones.Answers(body); err != nil {
 			answerPhone(w, err)
 			return
 		}
 	}
+	if s.Source == nil {
+		writeError(w, http.StatusNotFound, errors.New("the summary is not known here"))
+		return
+	}
 	v, err := s.Source.Summary()
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, err)
 		return
+	}
+	// The open questions of the chats are private to the person: a trusted
+	// network reads the summary without them.
+	if s.lanPath(r.URL.Path) {
+		v.Questions = []SummaryQuestion{}
 	}
 	writeJSON(w, http.StatusOK, v)
 }
