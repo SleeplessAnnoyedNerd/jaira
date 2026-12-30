@@ -28,7 +28,7 @@ related: []
 follows: 01MAYY5BJM2XXTCM04PNZBHHXD
 commits: []
 created-at: 2026-12-30T05:08:14Z
-updated-at: 2026-12-30T05:30:24Z
+updated-at: 2026-12-30T05:30:56Z
 updated-by: Dietmar Schinnerl
 claimed-by: CPSEGJ-3645390
 claimed-at: 2026-12-30T05:28:59Z
@@ -46,6 +46,7 @@ review-summary: |-
 
   The right place: the check belongs in the guard, where every request passes, and in the handlers of those paths, and nowhere else. The store has a second way in, as a store has to have for a caller that has already checked - and core/web is that caller.
 review-gaps: "removed while doing it: a first attempt let every signed path through for a trusted network, which would have let a decision and a message be written unsigned - the list of the three read paths is what stopped that, and the guard consults it before the phone check so that a write cannot slip in beside a read. Left alone: the limit that a forwarder on this machine which rewrites the host to a loopback one opens the write path, which the review of ZBHHXD recorded and which this change does not make worse."
+test-verdict: "pass: gates - go build ./..., go vet ./... and gofmt -l clean; go test ./core/web and ./core/phone green; the whole suite as CI runs it, scripts/test-shard.sh 0 1 -race -timeout 20m, 49 packages ok and no failure; the UI's own 201 tests and its type check green, and the bundle rebuilt. The demand - every definition-of-done item verified against the tree, not against the account: the three reads answer unsigned from another machine with 200, a decision, an ask, the messages and a ticket answer 403, the phone state comes back empty and the whereabouts read_only; without --lan the same three reads answer 403 and the phone answer says lan:false; the test was checked to fail when LAN is off, so it holds the code. The behaviour - the normal case, a read of the Overview from a container on the docker bridge answers 200, and in a browser the Overview opens over plain http on the LAN address with its tabs, the summary and the run history; the failure paths, without --lan the same reads answer 403 'only a page opened through --allow-host over HTTPS signs what it writes', and a write answers 403 'this address only reads'; two writers at once - the change writes no file of its own, the answers of the cockpit are read and not written, so there is nothing to collide over"
 ---
 
 # jaira web --lan serves the Overview to the network without a passkey
