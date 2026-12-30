@@ -28,23 +28,14 @@ related: []
 follows: 01MAYY5BJM2XXTCM04PNZBHHXD
 commits: []
 created-at: 2026-12-30T05:08:14Z
-updated-at: 2026-12-30T10:05:40Z
+updated-at: 2026-12-30T10:05:58Z
 updated-by: Dietmar Schinnerl
 claimed-by: CPSEGJ-3645390
 claimed-at: 2026-12-30T05:28:59Z
 outcome-what: "the network reads the Overview of the board without a device, over plain http"
 outcome-why: "the Overview is a device view, and a browser only lets a page use a passkey on a secure page, so it was closed to whoever is not at the machine"
 outcome-resolves: "a person on the LAN reads the Overview of the board, and nothing else opens"
-review-summary: |-
-  Three questions, and the answers.
-
-  A simpler shape: the flag could have opened the whole phone machinery for the network, but the other signed paths are writes - a decision, a message, a question - and the ask, which writes to the store. The shape that keeps the network's power to look and not to change anything is a list of the three read paths and nothing else: one map, consulted by the guard before the phone check and by the handlers that serve them.
-
-  Does it fit what is here: the store already keeps the answers and reads them for a signed look, so AnswersTrusted is that read without the signature and openTrusted is the decoding that open does after the check. The page already sends the payload of a look; it sends it alone where it sends a signed envelope, and the store reads it the same way either way. The flag reaches the page through the answer the page already asks for.
-
-  Speculative: nothing. One boolean, the three paths the Overview reads, and a flag in an answer that already exists.
-
-  The right place: the check belongs in the guard, where every request passes, and in the handlers of those paths, and nowhere else. The store has a second way in, as a store has to have for a caller that has already checked - and core/web is that caller.
+review-summary: "'jaira web --lan' says the network is trusted. Three reads of the Overview then answer without a signature - the answers of the cockpit, the summary and the workers - where they normally need a page a passkey has unlocked: the phone store reads the payload of a look without checking it, the guard lets those three paths past the phone check, and the page sends the payload alone where it sends a signed envelope when it has a device. A request that carries a signature is checked as before, so a page with a device keeps what it proves. Nothing else opens: the other signed paths are writes and stay behind a device, and the messages, the phone decisions, the whereabouts, the open questions of the chats and every change stay refused."
 review-gaps: "removed while doing it: a first attempt let every signed path through for a trusted network, which would have let a decision and a message be written unsigned - the list of the three read paths is what stopped that, and the guard consults it before the phone check so that a write cannot slip in beside a read. Left alone: the limit that a forwarder on this machine which rewrites the host to a loopback one opens the write path, which the review of ZBHHXD recorded and which this change does not make worse."
 test-verdict: "pass: gates - go build ./..., go vet ./... and gofmt -l clean; go test ./core/web and ./core/phone green; the whole suite as CI runs it, scripts/test-shard.sh 0 1 -race -timeout 20m, 49 packages ok and no failure; the UI's own 201 tests and its type check green, and the bundle rebuilt. The demand - every definition-of-done item verified against the tree, not against the account: the three reads answer unsigned from another machine with 200, a decision, an ask, the messages and a ticket answer 403, the phone state comes back empty and the whereabouts read_only; without --lan the same three reads answer 403 and the phone answer says lan:false; the test was checked to fail when LAN is off, so it holds the code. The behaviour - the normal case, a read of the Overview from a container on the docker bridge answers 200, and in a browser the Overview opens over plain http on the LAN address with its tabs, the summary and the run history; the failure paths, without --lan the same reads answer 403 'only a page opened through --allow-host over HTTPS signs what it writes', and a write answers 403 'this address only reads'; two writers at once - the change writes no file of its own, the answers of the cockpit are read and not written, so there is nothing to collide over"
 ---
