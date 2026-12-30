@@ -28,7 +28,7 @@ related: []
 follows: 01MAYY5BJM2XXTCM04PNZBHHXD
 commits: []
 created-at: 2026-12-30T05:08:14Z
-updated-at: 2026-12-30T12:00:44Z
+updated-at: 2026-12-30T12:14:11Z
 updated-by: Dietmar Schinnerl
 claimed-by: CPSEGJ-3645390
 claimed-at: 2026-12-30T05:28:59Z
@@ -103,3 +103,10 @@ Two limits stand and are named in the review-gaps: a forwarder on this machine t
 What upstream changed around here: SetAssignee and SetAway take an isByPerson now, and the away-write is split in two - setAway for what the page on this computer sent and setAwaySigned for what a device signed. That is the same split this change makes between a signed request and one the trusted network sends without a signature, and the two sit side by side.
 
 Checked by hand against the rebased tree, from a container on the docker bridge: the three reads answer unsigned with 200, and every write is refused - a ticket, a decision, an ask, a message, a question, an away, an away/set, a change, a name, an epic, an assignee, a delete - with either "this address only reads" or "only a page opened through --allow-host over HTTPS signs what it writes". The phone state comes back empty and the whereabouts read_only.
+- **2026-12-30 12:14 · Dietmar Schinnerl** — The person opened the Messages page from another machine on the LAN and got "Messages are private." --lan says the network is trusted, and it left the conversations closed anyway, which was not what it meant. They are read now.
+
+The line I drew: reading them is reading - the conversations are the person's, and the owner said the network is theirs. Writing in them is not reading: a reply acts as the person, so POST /api/messages/send stays behind a device, and so do the open questions of the chats.
+
+Measured from a container on the docker bridge with --lan: GET /api/messages answers 200, GET /api/messages/unread answers 200 without the read-only flag, POST /api/messages/send answers 403 "this address only reads" and POST /api/messages answers 403.
+
+And the script refused to run against the released jaira, which has no --bind - --bind came with this branch and no release has it yet. It builds the branch now, when the jaira on the path cannot listen on an address of its own, and says that it does.
