@@ -28,7 +28,7 @@ related: []
 follows: 01MAYY5BJM2XXTCM04PNZBHHXD
 commits: []
 created-at: 2026-12-30T05:08:14Z
-updated-at: 2026-12-30T05:30:56Z
+updated-at: 2026-12-30T10:05:40Z
 updated-by: Dietmar Schinnerl
 claimed-by: CPSEGJ-3645390
 claimed-at: 2026-12-30T05:28:59Z
@@ -81,3 +81,12 @@ What --lan opens is three reads and not the whole phone machinery: the answers o
 The page has to learn that it may read without a device: the server says so in the answer of /api/phone, with lan true. The page then sends the payload of a look alone, where it sends a signed envelope when it has a device, and the store reads it the same way either way. The stands, the summary and the workers come from the same places as they do for a device.
 
 The stands are as fresh as the last ask, since the network does not ask - it reads the answers the cockpit kept. What ran here and which agents run here are read as they are.
+- **2026-12-30 10:05 · Dietmar Schinnerl** — A review by an agent with fresh context read the change and found two blockers and six edges. Both blockers were real and are fixed.
+
+The first was in the rule the critique brought about: the trusted path was taken by every client of the three reads, so a request that carried a signature was not checked either. The page on this machine stopped writing the page-open the cockpit reads to see whether an unlocked page is open, and its asks were never taken - a decision still worked, an ask did not. The trusted path is now for a request that carries no signature; one that carries one is checked as it always was, so a page with a device keeps what it proves. The store's test says it too: a look without a signature is answered and writes no page-open, a signed one writes it.
+
+The second was in the note: it told the reader to run "jaira web --lan", which listens on loopback and opens nothing. It says --bind 0.0.0.0 --lan now, in the note, the docs and the help, and the command says so when --lan cannot do anything.
+
+The edges, all fixed: the open questions of the chats came out of the summary the network reads; a nil phone store or a nil source was a panic and is a refusal now; the page took the clock of the computer from an answer it already asks for, so a machine whose clock is off is not refused for it; locking the page hides the Overview again; an ask that finds no session does not stay 'asking' for ever; and a page that can never unlock is told where the decisions are made rather than that it is locked. Three tests where there were none: that the flag reaches the server, that the answer says lan, and that a look without a signature is answered and writes no page-open while a signed one writes it.
+
+Two limits stand and are named in the review-gaps: a forwarder on this machine that rewrites the host to a loopback one opens the write path, which this change does not make worse, and every ask and every id on file in the project becomes readable by the network with no device - which is what --lan means, and the ids are 128 random bits.
