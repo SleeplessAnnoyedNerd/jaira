@@ -28,7 +28,7 @@ related: []
 follows: 01MAYY5BJM2XXTCM04PNZBHHXD
 commits: []
 created-at: 2026-12-30T05:08:14Z
-updated-at: 2026-12-30T05:29:56Z
+updated-at: 2026-12-30T05:30:14Z
 updated-by: Dietmar Schinnerl
 claimed-by: CPSEGJ-3645390
 claimed-at: 2026-12-30T05:28:59Z
@@ -45,6 +45,7 @@ review-summary: |-
   Speculative: nothing. One boolean, the three paths the Overview reads, and a flag in an answer that already exists.
 
   The right place: the check belongs in the guard, where every request passes, and in the handlers of those paths, and nowhere else. The store has a second way in, as a store has to have for a caller that has already checked - and core/web is that caller.
+review-gaps: "removed while doing it: a first attempt let every signed path through for a trusted network, which would have let a decision and a message be written unsigned - the list of the three read paths is what stopped that, and the guard consults it before the phone check so that a write cannot slip in beside a read. Left alone: the limit that a forwarder on this machine which rewrites the host to a loopback one opens the write path, which the review of ZBHHXD recorded and which this change does not make worse."
 ---
 
 # jaira web --lan serves the Overview to the network without a passkey
