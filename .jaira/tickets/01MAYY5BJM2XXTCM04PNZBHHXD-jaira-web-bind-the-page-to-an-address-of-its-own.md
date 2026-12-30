@@ -32,7 +32,7 @@ blocked-by: []
 related: []
 commits: []
 created-at: 2026-12-28T18:21:19Z
-updated-at: 2026-12-29T17:24:33Z
+updated-at: 2026-12-30T10:38:15Z
 claimed-by: CPSEGJ-1809251
 claimed-at: 2026-12-28T18:21:28Z
 updated-by: Dietmar Schinnerl
@@ -258,3 +258,4 @@ Both halves are needed, and the fix says so: the peer says the request came from
 
 The same review found: an address is compared as an address and not as text, so an IPv6 address written out in full and a name with a trailing dot are the same address; an address is printed only when its interface has a carrier, a specific bind included; the command now says so when this machine has no address on a network at all; the guard's comment said a guarantee it did not give; and the docs, the help and the release note said "listens only on loopback" where that is no longer true. All fixed, and the main allow-host test now makes the connection a proxy makes, so that it exercises the way the server really answers.
 - **2026-12-29 17:24 · Dietmar Schinnerl** — decision (Dietmar Schinnerl 2026-12-29): hunt: the limit of eight readings is accepted. The change is taken as it stands, with the limits named in the review-gaps - the forwarder that rewrites the host to a loopback one, the event stream, the phone module's origin, the interface up but not routed - and no ninth reading is run. The person ticks the definition-of-done item that wants the board opened from another machine.
+- **2026-12-30 10:38 · Dietmar Schinnerl** — The branch was rebased onto upstream/master at 0.8.11 after this ticket reached signoff. The change is the same; the commits were rewritten and their numbers moved. The whole suite is green over the rebased tree, and every write from the network is still refused.
