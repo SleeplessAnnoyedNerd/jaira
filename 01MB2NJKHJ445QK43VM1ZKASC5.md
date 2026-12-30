@@ -1,7 +1,7 @@
 ---
 id: 01MB2NJKHJ445QK43VM1ZKASC5
 title: jaira web --lan serves the Overview to the network without a passkey
-status: testing
+status: review
 ready: true
 creator: Dietmar Schinnerl
 assignee: Dietmar Schinnerl
@@ -28,7 +28,7 @@ related: []
 follows: 01MAYY5BJM2XXTCM04PNZBHHXD
 commits: []
 created-at: 2026-12-30T05:08:14Z
-updated-at: 2026-12-30T10:11:44Z
+updated-at: 2026-12-30T10:11:45Z
 updated-by: Dietmar Schinnerl
 claimed-by: CPSEGJ-3645390
 claimed-at: 2026-12-30T05:28:59Z
