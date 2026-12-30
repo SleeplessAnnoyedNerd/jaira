@@ -25,7 +25,7 @@ blocked-by: []
 related: []
 commits: []
 created-at: 2026-12-30T05:08:29Z
-updated-at: 2026-12-30T10:10:33Z
+updated-at: 2026-12-30T10:10:38Z
 updated-by: Dietmar Schinnerl
 claimed-by: CPSEGJ-3645390
 claimed-at: 2026-12-30T05:29:11Z
@@ -36,6 +36,9 @@ review-summary: "A script that serves jaira web to the LAN over https, with a ce
 review-gaps: "note: limit: the certificate has to be trusted on the machine that opens the page, or the browser does not treat the page as secure and the passkey cannot be used; the script prints the four ways and does none of them, for trusting a certificate is the machine owner's call and needs root there"
 test-verdict: "pass: gates - sh -n on the script, and the whole suite green over the branch with -race, 49 packages ok and no failure; the demand - every item verified by running the script: it brings jaira up on 127.0.0.1 and the proxy on *:8446, https://jaira.lan:8446/ answers 200 through it and /api/projects comes back, the certificate is made once in the state directory and kept, the printed instructions name the address of this machine and the four ways to trust the certificate, and with the installed jaira 0.8.8 - which has no --bind - the script says so and exits 1, as it does when the port is taken; after the hunt: it waits for the proxy and says what it said when the proxy stops. The behaviour - the normal case, the script brings the page up over https and the board answers through it; the failure paths, the two refusals above; two writers at once - the script starts one jaira and one proxy and stops both with a trap, and it refuses to start a jaira on a port that is taken"
 hunt-verdict: "pass: bughunt done at e9a4cce15, 2 change (both fixed: the proxy that stopped unnoticed, and the broken hosts line), 0 pre-existing; the hunt was run by the implementing agent, for the model's quota ran out before it could start"
+review-verdict: "accept: the script brings the page up over https and says what the machine that opens it has to do; the hunt's two findings are fixed and measured"
+review-round: 1
+review-verdict-gaps: "note: limit: the certificate has to be trusted on the machine that opens the page, or the browser does not treat the page as secure and the passkey cannot be used; the script prints the four ways and does none of them, for trusting a certificate is the machine owner's call and needs root there"
 ---
 
 # scripts/jaira-lan.sh serves the page to the LAN over https
