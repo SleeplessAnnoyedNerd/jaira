@@ -28,7 +28,7 @@ related: []
 follows: 01MAYY5BJM2XXTCM04PNZBHHXD
 commits: []
 created-at: 2026-12-30T05:08:14Z
-updated-at: 2026-12-30T10:08:20Z
+updated-at: 2026-12-30T10:09:53Z
 updated-by: Dietmar Schinnerl
 claimed-by: CPSEGJ-3645390
 claimed-at: 2026-12-30T05:28:59Z
@@ -94,3 +94,4 @@ Two limits stand and are named in the review-gaps: a forwarder on this machine t
 - **2026-12-30 10:08 · Dietmar Schinnerl** — bughunt: change: core/web/hub.go - the LAN flag on the hub was set by the command and read by nothing: the page asks the phone of the project it shows, not of the hub in front of it. Removed.
 - **2026-12-30 10:08 · Dietmar Schinnerl** — bughunt: pre-existing: core/web/web.go - a forwarder on this machine that rewrites the host to a loopback address and adds no forwarding header makes a client on the network a local peer, and the write path opens. It was there before this change, which does not make it worse, and the review of ZBHHXD recorded it.
 - **2026-12-30 10:08 · Dietmar Schinnerl** — bughunt: done at d9ea1d867 - first hunt, 2 findings (1 change, 0 of them blockers, 1 pre-existing); concurrency, error paths, input, permissions checked; files: core/phone/ask.go core/phone/verify.go core/web/web.go core/web/phone.go core/web/summary.go core/web/workers.go core/web/hub.go internal/cli/web.go core/web/ui/src/pages/waiting/ui/WaitingPage.svelte core/web/ui/src/entities/phone/model/phone.svelte.ts docs/PHONE.md docs/COMMANDS.md core/release/notes/ZKASC5.md
+- **2026-12-30 10:09 · Dietmar Schinnerl** — The bug hunt was run by the implementing agent, not by a second one: the model's quota ran out before the hunt could start. It read the modules the hunt names, whole, with the four questions - concurrency, error paths, unusual input, permissions - and found what it says above. The review by a fresh agent did run, and it is the one that found the two blockers.
