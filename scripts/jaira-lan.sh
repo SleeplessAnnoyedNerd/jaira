@@ -83,12 +83,29 @@ while [ $i -lt 100 ]; do
   sleep 0.1
 done
 
-"$PROXY" -from "0.0.0.0:$PORT" -to "http://127.0.0.1:$BACKEND" -cert "$CERT" -key "$KEY" &
+"$PROXY" -from "0.0.0.0:$PORT" -to "http://127.0.0.1:$BACKEND" -cert "$CERT" -key "$KEY" \
+  >"$STATE/proxy.log" 2>&1 &
 P_PID=$!
 
-sleep 0.5
+# Wait until the proxy says what it forwards, so that the address printed is
+# one that answers, and so that a proxy that stopped is said out loud rather
+# than left to the person who follows the instructions.
+i=0
+while [ $i -lt 100 ]; do
+  if grep -q 'Proxying calls from' "$STATE/proxy.log" 2>/dev/null; then
+    break
+  fi
+  kill -0 "$P_PID" 2>/dev/null || die "the proxy stopped: $(cat "$STATE/proxy.log")"
+  i=$((i + 1))
+  sleep 0.1
+done
 
 ADDR=$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for (i = 1; i <= NF; i++) if ($i == "src") print $(i + 1)}')
+if [ -n "$ADDR" ]; then
+  HOSTS="        echo \"$ADDR $NAME\" | sudo tee -a /etc/hosts"
+else
+  HOSTS="        the address of this machine is not known here; add it by hand"
+fi
 
 cat <<EOF
 
@@ -99,7 +116,7 @@ jaira web is on the network over https:
 On the machine that opens it:
 
   - it has to resolve $NAME to this one:
-        echo "$ADDR $NAME" | sudo tee -a /etc/hosts
+$HOSTS
 
   - it has to trust the certificate, or the browser will not treat the page as
     a secure one and the passkey cannot be used. The certificate is:
@@ -121,7 +138,8 @@ On the machine that opens it:
 
         $JAIRA web device add
 
-Stop this script with Ctrl-C; both jaira and the proxy go with it.
+Stop this script with Ctrl-C; both jaira and the proxy go with it. What they
+said is in $STATE.
 EOF
 
 # Stay up until one of them ends or the script is stopped.
