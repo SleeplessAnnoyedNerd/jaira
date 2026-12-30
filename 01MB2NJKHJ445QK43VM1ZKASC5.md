@@ -28,7 +28,7 @@ related: []
 follows: 01MAYY5BJM2XXTCM04PNZBHHXD
 commits: []
 created-at: 2026-12-30T05:08:14Z
-updated-at: 2026-12-30T05:17:11Z
+updated-at: 2026-12-30T05:18:00Z
 updated-by: Dietmar Schinnerl
 ---
 
@@ -57,4 +57,10 @@ updated-by: Dietmar Schinnerl
 <Steps, in order — filled in by the pre-process step, or by you.>
 
 ## Progress
+- **2026-12-30 05:18 · Dietmar Schinnerl** — Two decisions worth writing down.
 
+What --lan opens is three reads and not the whole phone machinery: the answers of the cockpit, the summary and the workers. The other signed paths are writes - a decision, a message, a question - and the ask, which writes to the store. They stay behind a device, so a network reader can look and cannot change anything. They are named in one place, lanPaths in core/web/web.go, because the guard and the handlers have to agree on which is which; the guard consults it before the phone check, so that a write is not let through with the reads.
+
+The page has to learn that it may read without a device: the server says so in the answer of /api/phone, with lan true. The page then sends the payload of a look alone, where it sends a signed envelope when it has a device, and the store reads it the same way either way. The stands, the summary and the workers come from the same places as they do for a device.
+
+The stands are as fresh as the last ask, since the network does not ask - it reads the answers the cockpit kept. What ran here and which agents run here are read as they are.
