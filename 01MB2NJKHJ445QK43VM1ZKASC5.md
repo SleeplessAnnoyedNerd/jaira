@@ -1,7 +1,7 @@
 ---
 id: 01MB2NJKHJ445QK43VM1ZKASC5
 title: jaira web --lan serves the Overview to the network without a passkey
-status: review
+status: signoff
 ready: true
 creator: Dietmar Schinnerl
 assignee: Dietmar Schinnerl
@@ -28,7 +28,7 @@ related: []
 follows: 01MAYY5BJM2XXTCM04PNZBHHXD
 commits: []
 created-at: 2026-12-30T05:08:14Z
-updated-at: 2026-12-30T10:12:02Z
+updated-at: 2026-12-30T10:12:03Z
 updated-by: Dietmar Schinnerl
 claimed-by: CPSEGJ-3645390
 claimed-at: 2026-12-30T05:28:59Z
@@ -49,6 +49,7 @@ review-verdict-gaps: |-
   note: limit: a path added to lanPaths later would be wide open - the guard would let it past the phone check and the read-only rule with it; the map says so where it stands
 review-check: "1. cd ~/Documents/Work/Projects/VolaTec/jaira && go run ./cmd/jaira web --no-open --bind 0.0.0.0 --lan --port 7420\n   It prints one line per address of this machine, each \"on another machine: http://<address>:7420/ (read only)\".\n2. On another machine of the same network, open that address and go to the Overview: its tabs, the summary and the run history are there, without a passkey and without https.\n3. On that page, press Chat on a card: nothing is sent, and the page says where the decisions are made.\n4. On the machine the command runs on, open http://127.0.0.1:7420/ : the board is there and a new ticket can be sent.\n5. With the command without --lan, the Overview says where the Overview is shown, and the board is all there is."
 hunt-verdict: "pass: bughunt done at d9ea1d867, 1 change (the LAN flag on the hub, which nothing read, fixed), 1 pre-existing (a forwarder that rewrites the host to a loopback one, a note for the person); the hunt was run by the implementing agent, for the model's quota ran out before it could start"
+given-back: 0 before round 1
 ---
 
 # jaira web --lan serves the Overview to the network without a passkey
