@@ -1,0 +1,54 @@
+---
+id: 01MB2NJKHJ445QK43VM1ZKASC5
+title: jaira web --lan serves the Overview to the network without a passkey
+status: backlog
+ready: true
+creator: Dietmar Schinnerl
+assignee: Dietmar Schinnerl
+goal: "A person on the LAN can open the Overview of the board - what ran here, which agents run here, what the cockpit says of each project - over plain http, without https and without a registered device."
+context: |-
+  What is wrong today: the Overview is a device view. It needs a page that a passkey has unlocked, and a browser only lets a page use a passkey on a secure page, so over plain http on a LAN address the Overview shows "The Overview is shown only on a registered device, under the name jaira web was given with --allow-host." and nothing else.
+
+  Measured on the branch of ZBHHXD, in a real browser: on http://192.168.0.196:7420 the page reports isSecureContext false and window.PublicKeyCredential undefined; on http://127.0.0.1:7420 it reports true and present. The board itself reads fine over the LAN - that is what ZBHHXD made - and the waiting list comes back with its tickets, fetched from a container on the docker bridge.
+
+  What triggered it: the person ran ZBHHXD with --bind 0.0.0.0 --allow-host 192.168.0.58 and opened http://192.168.0.196:7420/waiting?project=jaira-a91e2a#overview from another machine. Two things about that configuration are the person's, and one is not: --allow-host is the name the page is served under and not the address of the machine that opens it - the page compares the server's answer with location.hostname (core/web/ui/src/entities/phone/model/phone.svelte.ts:38) - and no --allow-host value can make a passkey work over plain http on a LAN address, because that is no secure context.
+
+  What is already known or ruled out:
+  - The way to the Overview with none of this is a proxy on this machine over https: the proxy connects from loopback, so the peer is this machine and the device state is served (measured through such a proxy: the page gets {"host":"<name>",...} from /api/phone), and https makes the page a secure page. scripts/jaira-lan.sh does that, with a certificate of its own. It needs the certificate to be trusted on the machine that opens the page.
+  - --allow-host cannot become a list: it is also the WebAuthn origin (phone.OriginOf) and the key registered devices are stored under (Phones.Register), and a signature is for exactly one origin.
+  - The messages, the phone decisions, the whereabouts and the name question stay closed to the network, and every write to the board stays refused. This ticket opens the reads of the Overview and nothing else.
+  - The Overview has four signed read paths and not two: POST /api/asks (the ask the cockpit answers), POST /api/asks/answers (the answers), POST /api/summary and POST /api/workers. The first two live in the phone store - core/phone/ask.go, SubmitAsk and Answers - which verifies the signature, so a trusted path is needed there and not only in the web layer.
+  - The stands come from the cockpit, so they are only as fresh as the last ask; the summary and the workers are read directly and are always fresh.
+definition-of-done: "jaira web --lan makes the Overview readable over plain http on the network, without https and without a registered device"
+tags:
+  - web
+  - cli
+blocked-by: []
+related: []
+follows: 01MAYY5BJM2XXTCM04PNZBHHXD
+commits: []
+created-at: 2026-12-30T05:08:14Z
+updated-at: 2026-12-30T05:08:14Z
+---
+
+# jaira web --lan serves the Overview to the network without a passkey
+
+## Definition of Done
+
+- [ ] jaira web --lan makes the Overview readable over plain http on the network, without https and without a registered device
+- [ ] the messages, the phone decisions, the whereabouts and the name question stay closed to a client on the network, and every write to the board stays refused
+- [ ] a page that reached the server from the network and cannot read the Overview says so, and says where the Overview is shown, without talking about a passkey where there is none
+- [ ] without --lan nothing changes: the device features stay as they are
+- [ ] the release note and docs/COMMANDS.md say what --lan opens
+
+## Options
+
+- [ ] brainstorm
+- [ ] planning
+
+## Plan
+
+<Steps, in order — filled in by the pre-process step, or by you.>
+
+## Progress
+
