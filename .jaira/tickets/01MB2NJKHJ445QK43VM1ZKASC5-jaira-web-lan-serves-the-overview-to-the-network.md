@@ -28,7 +28,7 @@ related: []
 follows: 01MAYY5BJM2XXTCM04PNZBHHXD
 commits: []
 created-at: 2026-12-30T05:08:14Z
-updated-at: 2026-12-30T10:38:06Z
+updated-at: 2026-12-30T12:14:11Z
 updated-by: Dietmar Schinnerl
 claimed-by: CPSEGJ-3645390
 claimed-at: 2026-12-30T05:28:59Z
@@ -58,8 +58,8 @@ given-back: 0 before round 1
 
 - [x] jaira web --lan makes the Overview readable over plain http on the network, without https and without a registered device
   proof: internal/cli/web.go --lan; core/web/web.go Server.LAN and lanPaths; core/web/phone.go AnswersTrusted; measured with the binary built from the branch, from a container on the docker bridge: POST /api/asks/answers, /api/summary and /api/workers answer 200 unsigned; in a browser the Overview opens over plain http on http://192.168.0.196:7622/waiting?project=jaira-a91e2a#overview, with its tabs, the summary and the run history, and no passkey
-- [x] the messages, the phone decisions, the whereabouts and the name question stay closed to a client on the network, and every write to the board stays refused
-  proof: core/web/web.go lanPaths names the three reads and nothing else; measured from the container on the docker bridge with --lan: a decision answers 403, an ask answers 403, the messages answer 403, a ticket answers 403; the phone state comes back empty and the whereabouts read_only; core/web/web_test.go TestALanReadsTheOverviewAndNothingElse holds it
+- [x] the conversations of the chats are read; the phone decisions, the whereabouts, the name question and every write to the board stay refused to a client on the network
+  proof: core/web/web.go lanPaths and writable; core/web/messages.go: the conversations are read when the owner said the network is trusted, and a reply is not - messageWrite still asks ownMessages, so a write in them acts as the person and stays behind a device; measured from a container on the docker bridge with --lan: GET /api/messages answers 200, POST /api/messages/send and POST /api/messages answer 403, the phone state comes back empty and the whereabouts read_only; core/web/web_test.go TestALanReadsTheOverviewAndNothingElse holds it, and TestAClientFromTheNetworkGetsNoPersonalState holds the case without --lan
 - [x] a page that reached the server from the network and cannot read the Overview says so, and says where the Overview is shown, without talking about a passkey where there is none
   proof: core/web/ui/src/pages/waiting/ui/WaitingPage.svelte: the Overview renders when the server says the network is trusted, and the message names where the Overview is shown instead of a passkey the page cannot use; measured in a browser on the LAN address without --lan: the message reads 'The Overview is shown on the computer that runs jaira web, or behind a proxy in front of it, where a registered device unlocks it.'
 - [x] without --lan nothing changes: the device features stay as they are
@@ -103,3 +103,10 @@ Two limits stand and are named in the review-gaps: a forwarder on this machine t
 What upstream changed around here: SetAssignee and SetAway take an isByPerson now, and the away-write is split in two - setAway for what the page on this computer sent and setAwaySigned for what a device signed. That is the same split this change makes between a signed request and one the trusted network sends without a signature, and the two sit side by side.
 
 Checked by hand against the rebased tree, from a container on the docker bridge: the three reads answer unsigned with 200, and every write is refused - a ticket, a decision, an ask, a message, a question, an away, an away/set, a change, a name, an epic, an assignee, a delete - with either "this address only reads" or "only a page opened through --allow-host over HTTPS signs what it writes". The phone state comes back empty and the whereabouts read_only.
+- **2026-12-30 12:14 · Dietmar Schinnerl** — The person opened the Messages page from another machine on the LAN and got "Messages are private." --lan says the network is trusted, and it left the conversations closed anyway, which was not what it meant. They are read now.
+
+The line I drew: reading them is reading - the conversations are the person's, and the owner said the network is theirs. Writing in them is not reading: a reply acts as the person, so POST /api/messages/send stays behind a device, and so do the open questions of the chats.
+
+Measured from a container on the docker bridge with --lan: GET /api/messages answers 200, GET /api/messages/unread answers 200 without the read-only flag, POST /api/messages/send answers 403 "this address only reads" and POST /api/messages answers 403.
+
+And the script refused to run against the released jaira, which has no --bind - --bind came with this branch and no release has it yet. It builds the branch now, when the jaira on the path cannot listen on an address of its own, and says that it does.
