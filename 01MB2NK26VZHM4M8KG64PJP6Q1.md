@@ -25,7 +25,7 @@ blocked-by: []
 related: []
 commits: []
 created-at: 2026-12-30T05:08:29Z
-updated-at: 2026-12-30T05:31:01Z
+updated-at: 2026-12-30T10:09:29Z
 updated-by: Dietmar Schinnerl
 claimed-by: CPSEGJ-3645390
 claimed-at: 2026-12-30T05:29:11Z
@@ -71,4 +71,4 @@ test-verdict: "pass: gates - sh -n on the script, and the whole suite green over
 <Steps, in order — filled in by the pre-process step, or by you.>
 
 ## Progress
-
+- **2026-12-30 10:09 · Dietmar Schinnerl** — bughunt: change: scripts/jaira-lan.sh - the proxy was started and then left to a half second's sleep: a proxy that died - a certificate it cannot read, a port that is taken - left the person with an address that answers nothing and no word that it had stopped. It waits for the proxy now, as it waits for jaira.
