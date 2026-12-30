@@ -28,7 +28,7 @@ related: []
 follows: 01MAYY5BJM2XXTCM04PNZBHHXD
 commits: []
 created-at: 2026-12-30T05:08:14Z
-updated-at: 2026-12-30T10:08:11Z
+updated-at: 2026-12-30T10:08:15Z
 updated-by: Dietmar Schinnerl
 claimed-by: CPSEGJ-3645390
 claimed-at: 2026-12-30T05:28:59Z
@@ -92,3 +92,4 @@ The edges, all fixed: the open questions of the chats came out of the summary th
 
 Two limits stand and are named in the review-gaps: a forwarder on this machine that rewrites the host to a loopback one opens the write path, which this change does not make worse, and every ask and every id on file in the project becomes readable by the network with no device - which is what --lan means, and the ids are 128 random bits.
 - **2026-12-30 10:08 · Dietmar Schinnerl** — bughunt: change: core/web/hub.go - the LAN flag on the hub was set by the command and read by nothing: the page asks the phone of the project it shows, not of the hub in front of it. Removed.
+- **2026-12-30 10:08 · Dietmar Schinnerl** — bughunt: pre-existing: core/web/web.go - a forwarder on this machine that rewrites the host to a loopback address and adds no forwarding header makes a client on the network a local peer, and the write path opens. It was there before this change, which does not make it worse, and the review of ZBHHXD recorded it.
