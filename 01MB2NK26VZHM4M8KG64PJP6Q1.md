@@ -25,8 +25,10 @@ blocked-by: []
 related: []
 commits: []
 created-at: 2026-12-30T05:08:29Z
-updated-at: 2026-12-30T05:17:45Z
+updated-at: 2026-12-30T05:29:11Z
 updated-by: Dietmar Schinnerl
+claimed-by: CPSEGJ-3645390
+claimed-at: 2026-12-30T05:29:11Z
 ---
 
 # scripts/jaira-lan.sh serves the page to the LAN over https
