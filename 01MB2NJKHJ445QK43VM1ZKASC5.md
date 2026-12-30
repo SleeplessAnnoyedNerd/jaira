@@ -28,7 +28,7 @@ related: []
 follows: 01MAYY5BJM2XXTCM04PNZBHHXD
 commits: []
 created-at: 2026-12-30T05:08:14Z
-updated-at: 2026-12-30T05:17:05Z
+updated-at: 2026-12-30T05:17:11Z
 updated-by: Dietmar Schinnerl
 ---
 
@@ -44,7 +44,8 @@ updated-by: Dietmar Schinnerl
   proof: core/web/ui/src/pages/waiting/ui/WaitingPage.svelte: the Overview renders when the server says the network is trusted, and the message names where the Overview is shown instead of a passkey the page cannot use; measured in a browser on the LAN address without --lan: the message reads 'The Overview is shown on the computer that runs jaira web, or behind a proxy in front of it, where a registered device unlocks it.'
 - [x] without --lan nothing changes: the device features stay as they are
   proof: measured from the container on the docker bridge without --lan: the three reads answer 403 'only a page opened through --allow-host over HTTPS signs what it writes' and /api/phone answers lan:false; core/web/web_test.go TestALanReadsTheOverviewAndNothingElse fails when LAN is off, checked
-- [ ] the release note and docs/COMMANDS.md say what --lan opens
+- [x] the release note and docs/COMMANDS.md say what --lan opens
+  proof: core/release/notes/ZKASC5.md, two lines; docs/COMMANDS.md the jaira web row; internal/cli/web.go the long help and the flag help
 
 ## Options
 
