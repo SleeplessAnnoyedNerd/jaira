@@ -1,7 +1,7 @@
 ---
 id: 01MB2NK26VZHM4M8KG64PJP6Q1
 title: scripts/jaira-lan.sh serves the page to the LAN over https
-status: testing
+status: review
 ready: true
 creator: Dietmar Schinnerl
 assignee: Dietmar Schinnerl
@@ -25,7 +25,7 @@ blocked-by: []
 related: []
 commits: []
 created-at: 2026-12-30T05:08:29Z
-updated-at: 2026-12-30T10:11:49Z
+updated-at: 2026-12-30T10:11:50Z
 updated-by: Dietmar Schinnerl
 claimed-by: CPSEGJ-3645390
 claimed-at: 2026-12-30T05:29:11Z
