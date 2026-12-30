@@ -28,7 +28,7 @@ related: []
 follows: 01MAYY5BJM2XXTCM04PNZBHHXD
 commits: []
 created-at: 2026-12-30T05:08:14Z
-updated-at: 2026-12-30T05:16:53Z
+updated-at: 2026-12-30T05:16:58Z
 updated-by: Dietmar Schinnerl
 ---
 
@@ -40,7 +40,8 @@ updated-by: Dietmar Schinnerl
   proof: internal/cli/web.go --lan; core/web/web.go Server.LAN and lanPaths; core/web/phone.go AnswersTrusted; measured with the binary built from the branch, from a container on the docker bridge: POST /api/asks/answers, /api/summary and /api/workers answer 200 unsigned; in a browser the Overview opens over plain http on http://192.168.0.196:7622/waiting?project=jaira-a91e2a#overview, with its tabs, the summary and the run history, and no passkey
 - [x] the messages, the phone decisions, the whereabouts and the name question stay closed to a client on the network, and every write to the board stays refused
   proof: core/web/web.go lanPaths names the three reads and nothing else; measured from the container on the docker bridge with --lan: a decision answers 403, an ask answers 403, the messages answer 403, a ticket answers 403; the phone state comes back empty and the whereabouts read_only; core/web/web_test.go TestALanReadsTheOverviewAndNothingElse holds it
-- [ ] a page that reached the server from the network and cannot read the Overview says so, and says where the Overview is shown, without talking about a passkey where there is none
+- [x] a page that reached the server from the network and cannot read the Overview says so, and says where the Overview is shown, without talking about a passkey where there is none
+  proof: core/web/ui/src/pages/waiting/ui/WaitingPage.svelte: the Overview renders when the server says the network is trusted, and the message names where the Overview is shown instead of a passkey the page cannot use; measured in a browser on the LAN address without --lan: the message reads 'The Overview is shown on the computer that runs jaira web, or behind a proxy in front of it, where a registered device unlocks it.'
 - [ ] without --lan nothing changes: the device features stay as they are
 - [ ] the release note and docs/COMMANDS.md say what --lan opens
 
