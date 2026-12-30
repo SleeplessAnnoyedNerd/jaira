@@ -25,7 +25,7 @@ blocked-by: []
 related: []
 commits: []
 created-at: 2026-12-30T05:08:29Z
-updated-at: 2026-12-30T10:09:38Z
+updated-at: 2026-12-30T10:10:02Z
 updated-by: Dietmar Schinnerl
 claimed-by: CPSEGJ-3645390
 claimed-at: 2026-12-30T05:29:11Z
@@ -44,6 +44,7 @@ review-summary: |-
   The right place: the certificate is made where the state is, and the trust instructions are printed rather than done - trusting a certificate is the machine owner's call and needs root on that machine.
 review-gaps: "removed while doing it: the wait for jaira, which used /dev/tcp and so was bash and not sh - it reads jaira's own line now, and a jaira that stops with an error says why instead of the script guessing. Left alone: the certificate's trust is the machine owner's call, so the script prints the four ways and does none of them."
 test-verdict: "pass: gates - sh -n on the script, and the whole suite green over the branch with -race, 49 packages ok and no failure; the demand - every item verified by running the script: it brings jaira up on 127.0.0.1 and the proxy on *:8444, https://jaira.lan:8444/ answers 200 through it and /api/projects comes back, the certificate is made once in ~/.jaira/lan and kept, the printed instructions name the address of this machine and the four ways to trust the certificate, and with the installed jaira 0.8.8 - which has no --bind - the script says so and exits 1, as it does when the port is taken. The behaviour - the normal case, the script brings the page up over https and the board answers through it; the failure paths, the two refusals above; two writers at once - the script starts one jaira and one proxy and stops both with a trap, and it refuses to start a jaira on a port that is taken"
+hunt-verdict: "pass: bughunt done at e9a4cce15, 2 change (both fixed: the proxy that stopped unnoticed, and the broken hosts line), 0 pre-existing; the hunt was run by the implementing agent, for the model's quota ran out before it could start"
 ---
 
 # scripts/jaira-lan.sh serves the page to the LAN over https
