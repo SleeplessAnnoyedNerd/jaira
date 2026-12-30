@@ -28,14 +28,16 @@ related: []
 follows: 01MAYY5BJM2XXTCM04PNZBHHXD
 commits: []
 created-at: 2026-12-30T05:08:14Z
-updated-at: 2026-12-30T05:08:14Z
+updated-at: 2026-12-30T05:16:48Z
+updated-by: Dietmar Schinnerl
 ---
 
 # jaira web --lan serves the Overview to the network without a passkey
 
 ## Definition of Done
 
-- [ ] jaira web --lan makes the Overview readable over plain http on the network, without https and without a registered device
+- [x] jaira web --lan makes the Overview readable over plain http on the network, without https and without a registered device
+  proof: internal/cli/web.go --lan; core/web/web.go Server.LAN and lanPaths; core/web/phone.go AnswersTrusted; measured with the binary built from the branch, from a container on the docker bridge: POST /api/asks/answers, /api/summary and /api/workers answer 200 unsigned; in a browser the Overview opens over plain http on http://192.168.0.196:7622/waiting?project=jaira-a91e2a#overview, with its tabs, the summary and the run history, and no passkey
 - [ ] the messages, the phone decisions, the whereabouts and the name question stay closed to a client on the network, and every write to the board stays refused
 - [ ] a page that reached the server from the network and cannot read the Overview says so, and says where the Overview is shown, without talking about a passkey where there is none
 - [ ] without --lan nothing changes: the device features stay as they are
