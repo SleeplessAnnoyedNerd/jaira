@@ -449,7 +449,6 @@ func newWebHub(start, allowHost string, lan bool, logger *log.Logger) *web.Hub {
 		},
 		FetchEvery: webFetchEvery,
 		AllowHost:  allowHost,
-		LAN:        lan,
 		Log:        logger,
 	}
 }

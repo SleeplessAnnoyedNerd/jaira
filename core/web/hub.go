@@ -73,9 +73,8 @@ type Hub struct {
 	Open func(root string) (*Handle, error)
 	// FetchEvery is how often the project being looked at is fetched.
 	FetchEvery time.Duration
-	// AllowHost, LAN and Log are as in Server, for what belongs to no project.
+	// AllowHost and Log are as in Server, for what belongs to no project.
 	AllowHost string
-	LAN       bool
 	Log       *log.Logger
 
 	late     func() <-chan time.Time // answerWithin is over; replaced by tests
