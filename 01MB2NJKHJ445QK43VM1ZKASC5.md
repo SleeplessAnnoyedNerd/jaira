@@ -28,10 +28,13 @@ related: []
 follows: 01MAYY5BJM2XXTCM04PNZBHHXD
 commits: []
 created-at: 2026-12-30T05:08:14Z
-updated-at: 2026-12-30T05:29:06Z
+updated-at: 2026-12-30T05:29:29Z
 updated-by: Dietmar Schinnerl
 claimed-by: CPSEGJ-3645390
 claimed-at: 2026-12-30T05:28:59Z
+outcome-what: "the network reads the Overview of the board without a device, over plain http"
+outcome-why: "the Overview is a device view, and a browser only lets a page use a passkey on a secure page, so it was closed to whoever is not at the machine"
+outcome-resolves: "a person on the LAN reads the Overview of the board, and nothing else opens"
 ---
 
 # jaira web --lan serves the Overview to the network without a passkey
