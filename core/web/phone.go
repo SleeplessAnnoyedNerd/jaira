@@ -33,6 +33,8 @@ type Phone struct {
 	// Cockpit is when a cockpit last asked for decisions, zero when never.
 	Cockpit   time.Time       `json:"cockpit,omitzero"`
 	Decisions []PhoneDecision `json:"decisions"`
+	// LAN says the network may read the Overview without a device.
+	LAN bool `json:"lan"`
 }
 
 // PhoneDecision is one decision on file and what became of it.
@@ -51,7 +53,7 @@ type PhoneDecision struct {
 }
 
 func (s *Server) handlePhone(w http.ResponseWriter, r *http.Request) {
-	out := Phone{Now: time.Now().Unix(), SessionSeconds: int64(phone.SessionFor.Seconds()), Phones: [][]byte{}, Decisions: []PhoneDecision{}}
+	out := Phone{Now: time.Now().Unix(), SessionSeconds: int64(phone.SessionFor.Seconds()), Phones: [][]byte{}, Decisions: []PhoneDecision{}, LAN: s.LAN}
 	// The devices registered under the host and the decisions they made are
 	// for this machine: a page that reached the server from the network gets
 	// nothing, as it does for the name and the messages.
@@ -149,7 +151,13 @@ func (s *Server) handleAnswers(w http.ResponseWriter, r *http.Request) {
 	if !readBody(w, r, &body) {
 		return
 	}
-	records, err := s.Phones.Answers(body)
+	var records []phone.AskRecord
+	var err error
+	if s.trusted(r.URL.Path) {
+		records, err = s.Phones.AnswersTrusted(body)
+	} else {
+		records, err = s.Phones.Answers(body)
+	}
 	if err != nil {
 		answerPhone(w, err)
 		return

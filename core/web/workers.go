@@ -59,15 +59,18 @@ type Computer struct {
 const workersWithin = 20 * time.Second
 
 // handleWorkers answers only to a signed look, as handleSummary does: the names of
-// all projects and what runs in them are the person's alone.
+// all projects and what runs in them are the person's alone. A trusted network
+// reads it without a device.
 func (s *Server) handleWorkers(w http.ResponseWriter, r *http.Request) {
 	var body phone.Signed
 	if !readBody(w, r, &body) {
 		return
 	}
-	if _, err := s.Phones.Answers(body); err != nil {
-		answerPhone(w, err)
-		return
+	if !s.trusted(r.URL.Path) {
+		if _, err := s.Phones.Answers(body); err != nil {
+			answerPhone(w, err)
+			return
+		}
 	}
 	if s.Workers == nil {
 		writeError(w, http.StatusNotFound, errors.New("the workers are not known here"))

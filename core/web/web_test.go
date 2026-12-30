@@ -866,6 +866,48 @@ func TestAClientFromTheNetworkGetsNoPersonalState(t *testing.T) {
 	}
 }
 
+// With --lan the network reads the Overview of the board without a device:
+// what the cockpit said of each project, what ran here and which agents run
+// here. Nothing is written, and the private reads stay closed.
+func TestALanReadsTheOverviewAndNothingElse(t *testing.T) {
+	const own = "192.168.0.196"
+	// The payload of a look, without a signature.
+	payload := fmt.Sprintf(`{"ids":[],"last":[],"at":%d}`, time.Now().Unix())
+	body := fmt.Sprintf(`{"payload":%q}`, payload)
+	for _, c := range []struct {
+		name, target string
+		want         int
+	}{
+		{"what the cockpit said", "/api/asks/answers", 200},
+		{"what ran here", "/api/summary", 200},
+		{"which agents run here", "/api/workers", 200},
+		{"a decision is a write", "/api/decisions", 403},
+		{"an ask writes to the store", "/api/asks", 403},
+		{"the messages stay closed", "/api/messages", 403},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			r := httptest.NewRequest("POST", c.target, strings.NewReader(body))
+			r.Host = own
+			// The peer is another machine; the connection was made to this
+			// machine's own address.
+			r.RemoteAddr = "192.168.0.5:54321"
+			r = r.WithContext(context.WithValue(r.Context(), http.LocalAddrContextKey,
+				&net.TCPAddr{IP: net.ParseIP(own), Port: 7420}))
+			w := httptest.NewRecorder()
+			srv := &Server{
+				Source:  &fakeSource{},
+				LAN:     true,
+				Phones:  &phone.Store{Registry: &phone.Registry{Home: t.TempDir()}, Project: "p"},
+				Workers: func(context.Context) Workers { return Workers{} },
+			}
+			srv.Handler().ServeHTTP(w, r)
+			if w.Code != c.want {
+				t.Fatalf("%d %s; want %d", w.Code, w.Body, c.want)
+			}
+		})
+	}
+}
+
 func TestParseAllowHost(t *testing.T) {
 	for raw, want := range map[string]string{
 		"board.example.ts.net": "board.example.ts.net", "Board.": "Board", "server": "server", "100.64.0.7": "100.64.0.7",

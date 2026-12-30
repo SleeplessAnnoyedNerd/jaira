@@ -927,6 +927,17 @@ func TestALinkLocalBindIsRefused(t *testing.T) {
 	}
 }
 
+// The network reads the Overview of the board only when --lan says so.
+func TestTheLanFlagIsOffUnlessItIsGiven(t *testing.T) {
+	f := newWebCmd().Flags().Lookup("lan")
+	if f == nil {
+		t.Fatal("no --lan")
+	}
+	if f.DefValue != "false" {
+		t.Errorf("--lan defaults to %q; want false", f.DefValue)
+	}
+}
+
 // The command listens on loopback unless it is told otherwise.
 func TestWebListensOnLoopbackUnlessToldOtherwise(t *testing.T) {
 	f := newWebCmd().Flags().Lookup("bind")

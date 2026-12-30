@@ -247,6 +247,18 @@ func open(s Signed, prefix, project string, phones []Phone, now time.Time, v any
 	return nil
 }
 
+// openTrusted reads the payload of a Signed without a signature, for a network
+// the owner trusts: the payload is taken as it is written, and nothing proves
+// who sent it.
+func openTrusted(in Signed, v any) error {
+	dec := json.NewDecoder(strings.NewReader(in.Payload))
+	dec.DisallowUnknownFields()
+	if dec.Decode(v) != nil {
+		return errUnreadable
+	}
+	return nil
+}
+
 // minRSABits is what an RSA passkey has at least; Windows Hello makes 2048.
 const minRSABits = 2048
 

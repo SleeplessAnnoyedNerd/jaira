@@ -45,6 +45,7 @@ func newWebCmd() *cobra.Command {
 	var bind string
 	var noOpen bool
 	var allowHost string
+	var lan bool
 	cmd := &cobra.Command{
 		Use:   "web",
 		Short: "Open the review portal in the browser: every project's open tickets by lane, its epics with their progress, and a form for a new ticket",
@@ -200,6 +201,11 @@ the switcher; every change that comes from there is refused, unless a
 registered device signed it over https: a decision, an answer, a new ticket, an
 assignee, a message.
 
+With --lan the network reads the Overview of the board as well - what the
+cockpit says of each project, what ran here, which agents run here - without a
+device and without https. Nothing is written: the messages, the phone
+decisions, the whereabouts and every change stay refused.
+
 A phone or a computer may decide there as well, once 'jaira web device add'
 registered it, for every project in the switcher: ok, fix or ticket on each
 note, a text, and Execute, as in the cockpit's Acceptance pane. The device
@@ -262,7 +268,7 @@ Stop it with Ctrl-C.`,
 				defer logFile.Close()
 				logger = web.NewLogger(logFile)
 			}
-			hub := newWebHub(start, allowHost, logger)
+			hub := newWebHub(start, allowHost, lan, logger)
 			defer hub.Close()
 			// The address to open: the port the listener got, and an address a
 			// browser here reaches this machine by.
@@ -311,6 +317,7 @@ Stop it with Ctrl-C.`,
 	}
 	cmd.Flags().IntVar(&port, "port", 0, "port to listen on (default: a free one)")
 	cmd.Flags().StringVar(&bind, "bind", "127.0.0.1", "address to listen on (default: 127.0.0.1); 0.0.0.0 listens on every interface, where another machine reads the board and writes nothing")
+	cmd.Flags().BoolVar(&lan, "lan", false, "let the network read the Overview of the board without a device: what ran here, which agents run here, what the cockpit says of each project. Nothing is written, and the messages, the phone decisions and the whereabouts stay closed")
 	cmd.Flags().BoolVar(&noOpen, "no-open", false, "print the address but do not open a browser")
 	cmd.Flags().StringVar(&allowHost, "allow-host", "", "one more host name to answer, for reading and for what a registered device signs: the name a private proxy on this machine passes on. A listener on the network answers its own addresses without it")
 	cmd.AddCommand(newWebPhoneCmd(), newWebDecisionsCmd(), newWebAsksCmd())
@@ -418,7 +425,7 @@ func projectRoots(start string) []string {
 
 // newWebHub serves the projects jaira knows and the one at start, which may be
 // one the list leaves out: a board in the temporary directory.
-func newWebHub(start, allowHost string, logger *log.Logger) *web.Hub {
+func newWebHub(start, allowHost string, lan bool, logger *log.Logger) *web.Hub {
 	if start != "" {
 		start = project.Board(start) // as the list spells it, or the project is there twice
 	}
@@ -428,7 +435,7 @@ func newWebHub(start, allowHost string, logger *log.Logger) *web.Hub {
 		Roots: roots,
 		Start: start,
 		Open: func(root string) (*web.Handle, error) {
-			h, err := openWebProject(root, allowHost, logger)
+			h, err := openWebProject(root, allowHost, lan, logger)
 			if err == nil {
 				h.Server.Workers = func(ctx context.Context) web.Workers { return all.workers(ctx, roots()) }
 				h.Server.Away = func() (web.AwayProjects, error) { return awayIn(roots()) }
@@ -438,6 +445,7 @@ func newWebHub(start, allowHost string, logger *log.Logger) *web.Hub {
 		},
 		FetchEvery: webFetchEvery,
 		AllowHost:  allowHost,
+		LAN:        lan,
 		Log:        logger,
 	}
 }
@@ -445,7 +453,7 @@ func newWebHub(start, allowHost string, logger *log.Logger) *web.Hub {
 // openWebProject opens the board at root for the page. It reads and writes
 // nothing the process keeps for its own command (g.dir, refs, peopleCache):
 // several projects are served at once.
-func openWebProject(root, allowHost string, logger *log.Logger) (*web.Handle, error) {
+func openWebProject(root, allowHost string, lan bool, logger *log.Logger) (*web.Handle, error) {
 	s, err := ticket.At(root)
 	if err != nil {
 		return nil, err
@@ -463,7 +471,7 @@ func openWebProject(root, allowHost string, logger *log.Logger) (*web.Handle, er
 	me := coreidentity.Aliases(root)
 	s.Actor = me[0]
 	src := newWebSource(s, newSyncer(s, me, nil))
-	srv := &web.Server{Source: src, AllowHost: allowHost, Phones: phonesOf(s)}
+	srv := &web.Server{Source: src, AllowHost: allowHost, LAN: lan, Phones: phonesOf(s)}
 	srv.Watch = func(changed func()) (func(), error) {
 		changes, stop, err := boardwatch.Watch(s)
 		if err != nil {

@@ -217,6 +217,26 @@ func (s *Store) Answers(in Signed) ([]AskRecord, error) {
 	if err := s.write(s.now().UTC(), pageOpen); err != nil {
 		return nil, err
 	}
+	return s.answers(l)
+}
+
+// AnswersTrusted answers a Look without a signature, for a network the owner
+// trusts: the ids and the kinds are taken as they are written. No page-open
+// is recorded, for no device opened this.
+func (s *Store) AnswersTrusted(in Signed) ([]AskRecord, error) {
+	var l Look
+	if err := openTrusted(in, &l); err != nil {
+		return nil, err
+	}
+	if err := signedNow(l.At, s.now()); err != nil {
+		return nil, err
+	}
+	return s.answers(l)
+}
+
+// answers is what became of the asks a Look names, then the last answers it
+// names. One not on file (any more) is left out.
+func (s *Store) answers(l Look) ([]AskRecord, error) {
 	var out []AskRecord
 	for _, id := range l.IDs {
 		if !signedID.MatchString(id) {

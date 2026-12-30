@@ -8,6 +8,9 @@ import type { PhoneInfo } from './types';
 export function usePhone() {
   let info = $state<PhoneInfo>();
   let until = $state<number>();
+  // Whether the server lets this page read the Overview without a device: the
+  // owner said the network is trusted.
+  let lan = $state(false);
   // The next session's key, made before the tap that asks for the passkey.
   let ready = $state.raw<passkey.Ready>();
   // The computer's clock less this phone's, in seconds: signatures go by it.
@@ -28,6 +31,8 @@ export function usePhone() {
     get info() { return info; },
     // When the open session ends, undefined while the page is locked.
     get until() { return until; },
+    // Whether the server lets this page read the Overview without a device.
+    get lan() { return lan; },
     // Whether the passkey can be asked for at once.
     get isReady() { return ready !== undefined; },
     get ahead() { return ahead; },
@@ -35,6 +40,7 @@ export function usePhone() {
     read,
     async load(): Promise<PhoneInfo | undefined> {
       const got = await fetchPhone();
+      lan = got.lan === true;
       if (got.host !== location.hostname || !window.PublicKeyCredential) return undefined;
       ahead = got.now - Date.now() / 1000;
       info = got;

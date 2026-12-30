@@ -292,6 +292,12 @@ type Server struct {
 	// phone signed. Empty: the loopback rule and the address a client
 	// reached the page by, and nothing else.
 	AllowHost string
+	// LAN says the network may read the machine's own state without a
+	// device: the Overview of the board - what ran here, which agents run
+	// here, what the cockpit says of each project. Nothing is written and
+	// nothing else opens: the messages, the phone decisions, the whereabouts
+	// and every write to the board stay refused.
+	LAN bool
 	// Phones are the phones that may decide under AllowHost; nil for none.
 	Phones *phone.Store
 	// Name is what to ask the person this command runs as about their name, as
@@ -483,9 +489,13 @@ func (s *Server) guard(next http.Handler) http.Handler {
 			}
 		}
 		if !reads && signedPaths[r.URL.Path] {
-			if s.Phones == nil || !phone.OriginOf(r.Header.Get("Origin"), s.AllowHost) {
-				writeError(w, http.StatusForbidden, errPhoneOnly)
-				return
+			// A trusted network reads the Overview without a device;
+			// everything else needs one that proves itself over https.
+			if !s.trusted(r.URL.Path) {
+				if s.Phones == nil || !phone.OriginOf(r.Header.Get("Origin"), s.AllowHost) {
+					writeError(w, http.StatusForbidden, errPhoneOnly)
+					return
+				}
 			}
 			r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
 		} else if !reads {
@@ -557,6 +567,18 @@ func (s *Server) readOnly(r *http.Request) bool {
 // write path for everybody who reaches it.
 func writable(r *http.Request) bool {
 	return local(r) && (LoopbackHost(r.Host) || ownAddress(r))
+}
+
+// lanPaths are the reads of the Overview that a trusted network may answer
+// without a device: what the cockpit said of each project, what ran here and
+// which agents run here. Every other path stays behind a device, the writes
+// among them.
+var lanPaths = map[string]bool{"/api/asks/answers": true, "/api/summary": true, "/api/workers": true}
+
+// trusted says whether the path may be read without a signature: the owner
+// said the network is trusted.
+func (s *Server) trusted(path string) bool {
+	return s.LAN && lanPaths[path]
 }
 
 func proxied(r *http.Request) bool {

@@ -90,13 +90,16 @@
     }
     now = Date.now();
     // Not behind a locked screen: nobody would fetch the answer.
-    if (until !== undefined && document.visibilityState === 'visible') {
+    if ((until !== undefined || mayRead) && document.visibilityState === 'visible') {
       await Promise.all([readRecords(), readSummary()]);
     }
   }
 
   // Deciding on this device.
   const phone = usePhone();
+  // Whether the server lets this page read the Overview without a device: the
+  // owner said the network is trusted, with 'jaira web --lan'.
+  const mayRead = $derived(phone.lan);
   const until = $derived(phone.until);
   // When the list on screen was asked for, on the computer's clock.
   let listedAt = $state(0);
@@ -134,8 +137,9 @@
 
   async function readSession() {
     const o = await phone.read();
-    // What the cockpit answered is read only while the page is unlocked.
-    if (!o) { asks = {}; questions = undefined; records = []; recordsError = ''; closeError = ''; sentAnswers = {}; prepared = {}; stands = {}; hasLast = false; summary = undefined; workers = undefined; }
+    // What the cockpit answered is read only while the page is unlocked - or
+    // while the network is trusted, which reads without a device.
+    if (!o && !mayRead) { asks = {}; questions = undefined; records = []; recordsError = ''; closeError = ''; sentAnswers = {}; prepared = {}; stands = {}; hasLast = false; summary = undefined; workers = undefined; }
     return o;
   }
 
@@ -330,10 +334,11 @@
     const n = ++summaryReads;
     try {
       const o = await readSession();
-      if (!o) return;
-      const got = await fetchSummary(await sign(o, 'look', project.key, lookPayload([], phone.here())));
+      if (!o && !mayRead) return;
+      const payload = lookPayload([], phone.here());
+      const got = await fetchSummary(o ? await sign(o, 'look', project.key, payload) : { payload });
       // Not into a page locked meanwhile, nor over a newer one.
-      if (n !== summaryReads || until === undefined) return;
+      if (n !== summaryReads || (until === undefined && !mayRead)) return;
       summary = got;
       summaryError = '';
       now = Date.now();
@@ -343,7 +348,7 @@
     }
   }
   $effect(() => {
-    if (until !== undefined && isOverview && isSummaryShown) untrack(() => void readSummary());
+    if ((until !== undefined || mayRead) && isOverview && isSummaryShown) untrack(() => void readSummary());
   });
 
   // The workers everywhere, read while their tab is on screen.
@@ -355,10 +360,11 @@
     const n = ++workerReads;
     try {
       const o = await readSession();
-      if (!o) return;
-      const got = await fetchWorkers(await sign(o, 'look', project.key, lookPayload([], phone.here())));
+      if (!o && !mayRead) return;
+      const payload = lookPayload([], phone.here());
+      const got = await fetchWorkers(o ? await sign(o, 'look', project.key, payload) : { payload });
       // As for the Summary.
-      if (n !== workerReads || until === undefined) return;
+      if (n !== workerReads || (until === undefined && !mayRead)) return;
       workers = got;
       workersError = '';
       now = Date.now();
@@ -367,7 +373,7 @@
     }
   }
   $effect(() => {
-    if (until !== undefined && isOverview && tab === 'workers') untrack(() => void readWorkers());
+    if ((until !== undefined || mayRead) && isOverview && tab === 'workers') untrack(() => void readWorkers());
   });
 
   const translate = (card: Card) => {
@@ -394,17 +400,19 @@
     looking = true;
     try {
       const o = await readSession();
-      if (!o) return;
+      if (!o && !mayRead) return;
       const open = Object.entries(asks).filter(([, a]) => a.state === 'asking' && a.isSent);
       const last = isOverview && !hasLast ? KINDS : [];
+      const payload = lookPayload(open.map(([, a]) => a.id), phone.here(), last);
       let got: Answer[] | string;
       try {
-        got = (await fetchAnswers(await sign(o, 'look', project.key, lookPayload(open.map(([, a]) => a.id), phone.here(), last)))).answers;
+        // A trusted network reads without a device: the payload alone.
+        got = (await fetchAnswers(o ? await sign(o, 'look', project.key, payload) : { payload })).answers;
       } catch (e) {
         got = (e as Error).message;
       }
       // Not into a page locked meanwhile.
-      if (typeof got !== 'string' && last.length > 0 && until !== undefined) {
+      if (typeof got !== 'string' && last.length > 0 && (until !== undefined || mayRead)) {
         hasLast = true;
         for (const x of got) if (x.kind !== undefined && isView(x.kind)) standFrom(x.kind, x.answer);
       }
@@ -415,7 +423,7 @@
     }
   }
   $effect(() => {
-    if (until === undefined) return;
+    if (until === undefined && !mayRead) return;
     const t = setInterval(look, isAsking ? ASKING_MS : LOOK_MS);
     untrack(() => void look());
     return () => clearInterval(t);
@@ -497,13 +505,13 @@
 
   {#if isOverview}
     <AwayPanel isUnlocked={until !== undefined} />
-    {#if until !== undefined}
+    {#if until !== undefined || mayRead}
       <OverviewView {stands} now={now + phone.ahead * 1000} askOf={(kind, before) => asks[viewKey(kind, before)]} onread={readView} onopen={openView} ontab={(shown) => (tab = shown)}>
         {#snippet summaryTab()}<SummaryView {summary} tickets={readAt ? cards : undefined} unread={problems} now={now + phone.ahead * 1000} {before} error={summaryError} />{/snippet}
         {#snippet workersTab()}<WorkersView all={workers} now={now + phone.ahead * 1000} error={workersError} />{/snippet}
       </OverviewView>
     {:else if phone.info}<p class="text-muted-foreground px-4 py-12 text-center">Unlock the page to see what runs on the computer.</p>
-    {:else if readAt}<p class="text-muted-foreground px-4 py-12 text-center">The Overview is shown only on a registered device, under the name jaira web was given with --allow-host.</p>{/if}
+    {:else if readAt}<p class="text-muted-foreground px-4 py-12 text-center">The Overview is shown on the computer that runs jaira web, or behind a proxy in front of it, where a registered device unlocks it.</p>{/if}
   {:else}
   {#if isLockedOut}<MessageCard message={messageOf({ kind: 'locked' }, 'Nothing was sent: the page is locked. Unlock it and press again; what you typed is kept.')} isAlert />{/if}
   {#if until !== undefined}

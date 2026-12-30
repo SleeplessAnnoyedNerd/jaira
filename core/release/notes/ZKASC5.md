@@ -1,0 +1,2 @@
+- Run `jaira web --lan` to let the network read the Overview of the board without a device: what the cockpit says of each project, what ran here and which agents run here. Nothing is written, and the messages, the phone decisions, the whereabouts and every change stay refused.
+- `--lan` is for a network you trust: everything the Overview holds goes to every machine that reaches the page. Without it, the Overview stays on the computer that runs jaira web and behind a proxy in front of it.

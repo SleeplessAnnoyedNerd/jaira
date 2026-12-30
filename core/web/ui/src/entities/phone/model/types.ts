@@ -10,4 +10,6 @@ export interface PhoneInfo {
   phones: string[];
   cockpit?: string;
   decisions: Decided[];
+  // lan says the server lets this page read the Overview without a device.
+  lan?: boolean;
 }
