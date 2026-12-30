@@ -1,7 +1,7 @@
 ---
 id: 01MB2NJKHJ445QK43VM1ZKASC5
 title: jaira web --lan serves the Overview to the network without a passkey
-status: backlog
+status: in-progress
 ready: true
 creator: Dietmar Schinnerl
 assignee: Dietmar Schinnerl
