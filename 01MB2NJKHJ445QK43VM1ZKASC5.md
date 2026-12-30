@@ -28,7 +28,7 @@ related: []
 follows: 01MAYY5BJM2XXTCM04PNZBHHXD
 commits: []
 created-at: 2026-12-30T05:08:14Z
-updated-at: 2026-12-30T10:06:14Z
+updated-at: 2026-12-30T10:08:11Z
 updated-by: Dietmar Schinnerl
 claimed-by: CPSEGJ-3645390
 claimed-at: 2026-12-30T05:28:59Z
@@ -91,3 +91,4 @@ The second was in the note: it told the reader to run "jaira web --lan", which l
 The edges, all fixed: the open questions of the chats came out of the summary the network reads; a nil phone store or a nil source was a panic and is a refusal now; the page took the clock of the computer from an answer it already asks for, so a machine whose clock is off is not refused for it; locking the page hides the Overview again; an ask that finds no session does not stay 'asking' for ever; and a page that can never unlock is told where the decisions are made rather than that it is locked. Three tests where there were none: that the flag reaches the server, that the answer says lan, and that a look without a signature is answered and writes no page-open while a signed one writes it.
 
 Two limits stand and are named in the review-gaps: a forwarder on this machine that rewrites the host to a loopback one opens the write path, which this change does not make worse, and every ask and every id on file in the project becomes readable by the network with no device - which is what --lan means, and the ids are 128 random bits.
+- **2026-12-30 10:08 · Dietmar Schinnerl** — bughunt: change: core/web/hub.go - the LAN flag on the hub was set by the command and read by nothing: the page asks the phone of the project it shows, not of the hub in front of it. Removed.
