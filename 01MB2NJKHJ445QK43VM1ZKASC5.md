@@ -28,7 +28,7 @@ related: []
 follows: 01MAYY5BJM2XXTCM04PNZBHHXD
 commits: []
 created-at: 2026-12-30T05:08:14Z
-updated-at: 2026-12-30T10:12:03Z
+updated-at: 2026-12-30T10:38:06Z
 updated-by: Dietmar Schinnerl
 claimed-by: CPSEGJ-3645390
 claimed-at: 2026-12-30T05:28:59Z
@@ -98,3 +98,8 @@ Two limits stand and are named in the review-gaps: a forwarder on this machine t
 - **2026-12-30 10:08 · Dietmar Schinnerl** — bughunt: done at d9ea1d867 - first hunt, 2 findings (1 change, 0 of them blockers, 1 pre-existing); concurrency, error paths, input, permissions checked; files: core/phone/ask.go core/phone/verify.go core/web/web.go core/web/phone.go core/web/summary.go core/web/workers.go core/web/hub.go internal/cli/web.go core/web/ui/src/pages/waiting/ui/WaitingPage.svelte core/web/ui/src/entities/phone/model/phone.svelte.ts docs/PHONE.md docs/COMMANDS.md core/release/notes/ZKASC5.md
 - **2026-12-30 10:09 · Dietmar Schinnerl** — The bug hunt was run by the implementing agent, not by a second one: the model's quota ran out before the hunt could start. It read the modules the hunt names, whole, with the four questions - concurrency, error paths, unusual input, permissions - and found what it says above. The review by a fresh agent did run, and it is the one that found the two blockers.
 - **2026-12-30 10:11 · Dietmar Schinnerl** — bughunt: done at 22828b997 - fix check, 0 findings (0 change, 0 of them blockers, 0 pre-existing); concurrency, error paths, input, permissions checked; files: .jaira/lanes/testing.md core/phone/ask.go core/phone/ask_test.go core/phone/verify.go core/release/notes/ZKASC5.md core/web/hub.go core/web/phone.go core/web/summary.go core/web/ui/dist/assets/index-B5l_TUBM.js core/web/ui/dist/index.html core/web/ui/src/entities/phone/model/phone.svelte.ts core/web/ui/src/entities/phone/model/types.ts core/web/ui/src/pages/waiting/ui/WaitingPage.svelte core/web/web.go core/web/web_test.go core/web/workers.go docs/COMMANDS.md docs/PHONE.md internal/cli/name_test.go internal/cli/sharelanes_test.go internal/cli/web.go internal/cli/web_hub_test.go internal/cli/web_test.go
+- **2026-12-30 10:38 · Dietmar Schinnerl** — The branch was rebased onto upstream/master, which had moved to 0.8.11: the hunts read the change before that, and upstream's 165 commits sat beside the guard without a reading of them.
+
+What upstream changed around here: SetAssignee and SetAway take an isByPerson now, and the away-write is split in two - setAway for what the page on this computer sent and setAwaySigned for what a device signed. That is the same split this change makes between a signed request and one the trusted network sends without a signature, and the two sit side by side.
+
+Checked by hand against the rebased tree, from a container on the docker bridge: the three reads answer unsigned with 200, and every write is refused - a ticket, a decision, an ask, a message, a question, an away, an away/set, a change, a name, an epic, an assignee, a delete - with either "this address only reads" or "only a page opened through --allow-host over HTTPS signs what it writes". The phone state comes back empty and the whereabouts read_only.
