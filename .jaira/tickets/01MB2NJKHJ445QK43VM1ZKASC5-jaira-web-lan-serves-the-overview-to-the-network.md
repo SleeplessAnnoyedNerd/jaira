@@ -1,7 +1,7 @@
 ---
 id: 01MB2NJKHJ445QK43VM1ZKASC5
 title: jaira web --lan serves the Overview to the network without a passkey
-status: backlog
+status: testing
 ready: true
 creator: Dietmar Schinnerl
 assignee: Dietmar Schinnerl
@@ -28,8 +28,27 @@ related: []
 follows: 01MAYY5BJM2XXTCM04PNZBHHXD
 commits: []
 created-at: 2026-12-30T05:08:14Z
-updated-at: 2026-12-30T05:18:00Z
+updated-at: 2026-12-30T10:10:23Z
 updated-by: Dietmar Schinnerl
+claimed-by: CPSEGJ-3645390
+claimed-at: 2026-12-30T05:28:59Z
+outcome-what: "the network reads the Overview of the board without a device, over plain http"
+outcome-why: "the Overview is a device view, and a browser only lets a page use a passkey on a secure page, so it was closed to whoever is not at the machine"
+outcome-resolves: "a person on the LAN reads the Overview of the board, and nothing else opens"
+review-summary: "'jaira web --lan' says the network is trusted. Three reads of the Overview then answer without a signature - the answers of the cockpit, the summary and the workers - where they normally need a page a passkey has unlocked: the phone store reads the payload of a look without checking it, the guard lets those three paths past the phone check, and the page sends the payload alone where it sends a signed envelope when it has a device. A request that carries a signature is checked as before, so a page with a device keeps what it proves. Nothing else opens: the other signed paths are writes and stay behind a device, and the messages, the phone decisions, the whereabouts, the open questions of the chats and every change stay refused."
+review-gaps: |-
+  note: limit: a forwarder on this machine that rewrites the host to a loopback one opens the write path; this change does not make it worse, and the review of ZBHHXD recorded it
+  note: limit: every ask and every id on file in the project becomes readable by the network with no device, which is what --lan means; the ids are 128 random bits and the kinds are a short list
+  note: limit: a path added to lanPaths later would be wide open - the guard would let it past the phone check and the read-only rule with it; the map says so where it stands
+test-verdict: "pass: gates - go build ./..., go vet ./... and gofmt -l clean; go test ./core/web and ./core/phone green; the whole suite as CI runs it, scripts/test-shard.sh 0 1 -race -timeout 20m, 49 packages ok and no failure; the UI's own 201 tests and its type check green, and the bundle rebuilt. The demand - every item verified against the tree: the three reads answer unsigned from another machine with 200, a decision, an ask, the messages and a ticket answer 403, the phone state comes back empty and the whereabouts read_only, and the summary carries no questions of the chats; without --lan the same three reads answer 403 and the phone answer says lan:false; a request that carries a signature is checked as before and answers 409; the test was checked to fail when LAN is off, so it holds the code, and three tests were added where there were none - that the flag reaches the server, that the answer says lan, and that a look without a signature is answered and writes no page-open while a signed one writes it. The behaviour - the normal case, a read of the Overview from a container on the docker bridge answers 200, and in a browser the Overview opens over plain http on the LAN address with its tabs, the summary and the run history; the failure paths, without --lan the same reads answer 403, and a write answers 403; two writers at once - the change writes no file of its own, the answers of the cockpit are read and not written, so there is nothing to collide over"
+review-verdict: "accept: the change keeps its line - the network reads the Overview and writes nothing - the blocker the review found is fixed and measured with a forwarder and with a signed request, and the tests hold it"
+review-round: 1
+review-verdict-gaps: |-
+  note: limit: a forwarder on this machine that rewrites the host to a loopback one opens the write path; this change does not make it worse, and the review of ZBHHXD recorded it
+  note: limit: every ask and every id on file in the project becomes readable by the network with no device, which is what --lan means; the ids are 128 random bits and the kinds are a short list
+  note: limit: a path added to lanPaths later would be wide open - the guard would let it past the phone check and the read-only rule with it; the map says so where it stands
+review-check: "1. cd ~/Documents/Work/Projects/VolaTec/jaira && go run ./cmd/jaira web --no-open --bind 0.0.0.0 --lan --port 7420\n   It prints one line per address of this machine, each \"on another machine: http://<address>:7420/ (read only)\".\n2. On another machine of the same network, open that address and go to the Overview: its tabs, the summary and the run history are there, without a passkey and without https.\n3. On that page, press Chat on a card: nothing is sent, and the page says where the decisions are made.\n4. On the machine the command runs on, open http://127.0.0.1:7420/ : the board is there and a new ticket can be sent.\n5. With the command without --lan, the Overview says where the Overview is shown, and the board is all there is."
+hunt-verdict: "pass: bughunt done at d9ea1d867, 1 change (the LAN flag on the hub, which nothing read, fixed), 1 pre-existing (a forwarder that rewrites the host to a loopback one, a note for the person); the hunt was run by the implementing agent, for the model's quota ran out before it could start"
 ---
 
 # jaira web --lan serves the Overview to the network without a passkey
@@ -64,3 +83,16 @@ What --lan opens is three reads and not the whole phone machinery: the answers o
 The page has to learn that it may read without a device: the server says so in the answer of /api/phone, with lan true. The page then sends the payload of a look alone, where it sends a signed envelope when it has a device, and the store reads it the same way either way. The stands, the summary and the workers come from the same places as they do for a device.
 
 The stands are as fresh as the last ask, since the network does not ask - it reads the answers the cockpit kept. What ran here and which agents run here are read as they are.
+- **2026-12-30 10:05 · Dietmar Schinnerl** — A review by an agent with fresh context read the change and found two blockers and six edges. Both blockers were real and are fixed.
+
+The first was in the rule the critique brought about: the trusted path was taken by every client of the three reads, so a request that carried a signature was not checked either. The page on this machine stopped writing the page-open the cockpit reads to see whether an unlocked page is open, and its asks were never taken - a decision still worked, an ask did not. The trusted path is now for a request that carries no signature; one that carries one is checked as it always was, so a page with a device keeps what it proves. The store's test says it too: a look without a signature is answered and writes no page-open, a signed one writes it.
+
+The second was in the note: it told the reader to run "jaira web --lan", which listens on loopback and opens nothing. It says --bind 0.0.0.0 --lan now, in the note, the docs and the help, and the command says so when --lan cannot do anything.
+
+The edges, all fixed: the open questions of the chats came out of the summary the network reads; a nil phone store or a nil source was a panic and is a refusal now; the page took the clock of the computer from an answer it already asks for, so a machine whose clock is off is not refused for it; locking the page hides the Overview again; an ask that finds no session does not stay 'asking' for ever; and a page that can never unlock is told where the decisions are made rather than that it is locked. Three tests where there were none: that the flag reaches the server, that the answer says lan, and that a look without a signature is answered and writes no page-open while a signed one writes it.
+
+Two limits stand and are named in the review-gaps: a forwarder on this machine that rewrites the host to a loopback one opens the write path, which this change does not make worse, and every ask and every id on file in the project becomes readable by the network with no device - which is what --lan means, and the ids are 128 random bits.
+- **2026-12-30 10:08 · Dietmar Schinnerl** — bughunt: change: core/web/hub.go - the LAN flag on the hub was set by the command and read by nothing: the page asks the phone of the project it shows, not of the hub in front of it. Removed.
+- **2026-12-30 10:08 · Dietmar Schinnerl** — bughunt: pre-existing: core/web/web.go - a forwarder on this machine that rewrites the host to a loopback address and adds no forwarding header makes a client on the network a local peer, and the write path opens. It was there before this change, which does not make it worse, and the review of ZBHHXD recorded it.
+- **2026-12-30 10:08 · Dietmar Schinnerl** — bughunt: done at d9ea1d867 - first hunt, 2 findings (1 change, 0 of them blockers, 1 pre-existing); concurrency, error paths, input, permissions checked; files: core/phone/ask.go core/phone/verify.go core/web/web.go core/web/phone.go core/web/summary.go core/web/workers.go core/web/hub.go internal/cli/web.go core/web/ui/src/pages/waiting/ui/WaitingPage.svelte core/web/ui/src/entities/phone/model/phone.svelte.ts docs/PHONE.md docs/COMMANDS.md core/release/notes/ZKASC5.md
+- **2026-12-30 10:09 · Dietmar Schinnerl** — The bug hunt was run by the implementing agent, not by a second one: the model's quota ran out before the hunt could start. It read the modules the hunt names, whole, with the four questions - concurrency, error paths, unusual input, permissions - and found what it says above. The review by a fresh agent did run, and it is the one that found the two blockers.
