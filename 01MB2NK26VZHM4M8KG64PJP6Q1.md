@@ -25,7 +25,7 @@ blocked-by: []
 related: []
 commits: []
 created-at: 2026-12-30T05:08:29Z
-updated-at: 2026-12-30T05:17:24Z
+updated-at: 2026-12-30T05:17:29Z
 updated-by: Dietmar Schinnerl
 ---
 
@@ -35,7 +35,8 @@ updated-by: Dietmar Schinnerl
 
 - [x] scripts/jaira-lan.sh starts jaira web on loopback and a TLS proxy in front of it, and stops both when it is stopped
   proof: scripts/jaira-lan.sh: jaira web on 127.0.0.1 and ssl-proxy in front of it, both in the background, killed by a trap on exit; measured: the proxy listens on *:8444 and jaira on 127.0.0.1:7430, and https://jaira.lan:8444/ answers 200
-- [ ] it makes a certificate for the name the page is served under, once, and keeps it, so the passkeys under that name stay valid
+- [x] it makes a certificate for the name the page is served under, once, and keeps it, so the passkeys under that name stay valid
+  proof: scripts/jaira-lan.sh makes the certificate with openssl once, in ~/.jaira/lan, and keeps it; the certificate is for the name the page is served under, with the name and localhost and 127.0.0.1 as subject alternative names, so a passkey can be bound to it
 - [ ] it prints what the machine that opens the page has to do: resolve the name, trust the certificate, and how to register a device
 - [ ] it says clearly when it cannot: no jaira with --bind on the path, no openssl, no ssl-proxy, or a port already taken
 - [ ] the release note mentions it
