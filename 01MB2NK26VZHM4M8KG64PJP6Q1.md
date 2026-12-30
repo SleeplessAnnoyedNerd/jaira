@@ -25,7 +25,7 @@ blocked-by: []
 related: []
 commits: []
 created-at: 2026-12-30T05:08:29Z
-updated-at: 2026-12-30T05:30:01Z
+updated-at: 2026-12-30T05:30:19Z
 updated-by: Dietmar Schinnerl
 claimed-by: CPSEGJ-3645390
 claimed-at: 2026-12-30T05:29:11Z
@@ -42,6 +42,7 @@ review-summary: |-
   Speculative: no. The name, the two ports and where the certificate lives have defaults, and nothing else is configurable.
 
   The right place: the certificate is made where the state is, and the trust instructions are printed rather than done - trusting a certificate is the machine owner's call and needs root on that machine.
+review-gaps: "removed while doing it: the wait for jaira, which used /dev/tcp and so was bash and not sh - it reads jaira's own line now, and a jaira that stops with an error says why instead of the script guessing. Left alone: the certificate's trust is the machine owner's call, so the script prints the four ways and does none of them."
 ---
 
 # scripts/jaira-lan.sh serves the page to the LAN over https
