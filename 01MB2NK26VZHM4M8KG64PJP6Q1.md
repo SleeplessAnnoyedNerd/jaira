@@ -25,7 +25,7 @@ blocked-by: []
 related: []
 commits: []
 created-at: 2026-12-30T05:08:29Z
-updated-at: 2026-12-30T10:12:08Z
+updated-at: 2026-12-30T10:38:10Z
 updated-by: Dietmar Schinnerl
 claimed-by: CPSEGJ-3645390
 claimed-at: 2026-12-30T05:29:11Z
@@ -72,3 +72,4 @@ given-back: 0 before round 1
 - **2026-12-30 10:09 · Dietmar Schinnerl** — bughunt: change: scripts/jaira-lan.sh - the hosts line was broken where the address of this machine is not known: it read 'echo " jaira.lan" | sudo tee -a /etc/hosts'. It says to add it by hand there.
 - **2026-12-30 10:09 · Dietmar Schinnerl** — bughunt: done at e9a4cce15 - first hunt, 2 findings (2 change, 0 of them blockers, 0 pre-existing); concurrency, error paths, input, permissions checked; files: scripts/jaira-lan.sh core/release/notes/PJP6Q1.md
 - **2026-12-30 10:11 · Dietmar Schinnerl** — bughunt: done at 22828b997 - fix check, 0 findings (0 change, 0 of them blockers, 0 pre-existing); concurrency, error paths, input, permissions checked; files: .jaira/lanes/testing.md scripts/jaira-lan.sh core/release/notes/PJP6Q1.md
+- **2026-12-30 10:38 · Dietmar Schinnerl** — The branch was rebased onto upstream/master at 0.8.11; the script does not depend on it and was not changed by the rebase.
